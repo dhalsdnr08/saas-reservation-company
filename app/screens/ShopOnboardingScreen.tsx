@@ -10,9 +10,13 @@ import {
   View,
 } from 'react-native';
 import { useShopOnboardingStore } from '../store/useShopOnboardingStore';
-import { SHOP_CATEGORY_OPTIONS } from '../types/shop';
+import { Shop, SHOP_CATEGORY_OPTIONS } from '../types/shop';
 
-export default function ShopOnboardingScreen() {
+interface ShopOnboardingScreenProps {
+  onShopCreated?: (shop: Shop) => void;
+}
+
+export default function ShopOnboardingScreen({ onShopCreated }: ShopOnboardingScreenProps) {
   const { form, status, errorMessage, createdShopId, setField, submit, reset } =
     useShopOnboardingStore();
 
@@ -24,6 +28,17 @@ export default function ShopOnboardingScreen() {
         <Text style={styles.successTitle}>샵 등록이 완료됐어요!</Text>
         {createdShopId ? (
           <Text style={styles.successSubtitle}>shop_id: {createdShopId}</Text>
+        ) : null}
+        {createdShopId && onShopCreated ? (
+          <Pressable
+            style={styles.submitButton}
+            onPress={() =>
+              onShopCreated({ id: createdShopId, name: form.name, category: form.category })
+            }
+            testID="go-to-reservation-calendar"
+          >
+            <Text style={styles.submitButtonText}>예약 캘린더로 이동</Text>
+          </Pressable>
         ) : null}
         <Pressable style={styles.secondaryButton} onPress={reset} testID="register-another-shop">
           <Text style={styles.secondaryButtonText}>다른 샵 등록하기</Text>
