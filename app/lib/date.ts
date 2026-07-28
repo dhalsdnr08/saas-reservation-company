@@ -1,0 +1,45 @@
+const WEEKDAY_LABELS = ['일', '월', '화', '수', '목', '금', '토'];
+
+function pad2(value: number): string {
+  return String(value).padStart(2, '0');
+}
+
+export function toDateKey(date: Date): string {
+  return `${date.getFullYear()}-${pad2(date.getMonth() + 1)}-${pad2(date.getDate())}`;
+}
+
+export function todayDateKey(): string {
+  return toDateKey(new Date());
+}
+
+export function formatDateKeyLabel(dateKey: string): string {
+  const [y, m, d] = dateKey.split('-').map(Number);
+  const date = new Date(y, m - 1, d);
+  return `${y}년 ${m}월 ${d}일 (${WEEKDAY_LABELS[date.getDay()]})`;
+}
+
+export function shiftDateKey(dateKey: string, days: number): string {
+  const [y, m, d] = dateKey.split('-').map(Number);
+  const date = new Date(y, m - 1, d);
+  date.setDate(date.getDate() + days);
+  return toDateKey(date);
+}
+
+export function combineDateAndTime(dateKey: string, time: string): Date {
+  const [y, m, d] = dateKey.split('-').map(Number);
+  const [hh, mm] = time.split(':').map(Number);
+  return new Date(y, m - 1, d, hh, mm, 0, 0);
+}
+
+export function isValidTime(time: string): boolean {
+  return /^([01]\d|2[0-3]):([0-5]\d)$/.test(time);
+}
+
+export function formatTime(iso: string): string {
+  const date = new Date(iso);
+  return `${pad2(date.getHours())}:${pad2(date.getMinutes())}`;
+}
+
+export function formatTimeRange(startIso: string, endIso: string): string {
+  return `${formatTime(startIso)} - ${formatTime(endIso)}`;
+}

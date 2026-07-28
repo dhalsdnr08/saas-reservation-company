@@ -19,3 +19,9 @@ export interface ShopOnboardingInput {
   address: string;
   description: string;
 }
+
+export interface Shop {
+  id: string;
+  name: string;
+  category: ShopCategory;
+}
