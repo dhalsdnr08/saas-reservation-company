@@ -1,7 +1,9 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect } from 'react';
 import {
   ActivityIndicator,
   FlatList,
+  KeyboardAvoidingView,
+  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -9,10 +11,10 @@ import {
   TextInput,
   View,
 } from 'react-native';
-import { useAppNavStore } from '../store/useAppNavStore';
-import { useReservationStore } from '../store/useReservationStore';
-import { Reservation, ReservationStatus } from '../types/reservation';
-import { theme } from '../lib/theme';
+import { formatDateKeyLabel, formatTimeRange } from '../lib/date';
+import { useReservationCalendarStore } from '../store/useReservationCalendarStore';
+import { DURATION_OPTIONS, Reservation, ReservationStatus } from '../types/reservation';
+import { Shop } from '../types/shop';
 
 const STATUS_LABEL: Record<ReservationStatus, string> = {
   pending: '대기',
@@ -20,352 +22,235 @@ const STATUS_LABEL: Record<ReservationStatus, string> = {
   cancelled: '취소',
 };
 
-const WEEKDAY_LABELS = ['일', '월', '화', '수', '목', '금', '토'];
-
-function toDateKey(date: Date) {
-  const y = date.getFullYear();
-  const m = String(date.getMonth() + 1).padStart(2, '0');
-  const d = String(date.getDate()).padStart(2, '0');
-  return `${y}-${m}-${d}`;
+interface ReservationCalendarScreenProps {
+  shop: Shop;
 }
 
-function startOfWeek(date: Date) {
-  const d = new Date(date);
-  d.setDate(d.getDate() - d.getDay());
-  d.setHours(0, 0, 0, 0);
-  return d;
-}
-
-function buildWeekDays(weekStart: Date) {
-  return Array.from({ length: 7 }, (_, i) => {
-    const d = new Date(weekStart);
-    d.setDate(d.getDate() + i);
-    return d;
-  });
-}
-
-interface Props {
-  shopId: string;
-}
-
-export default function ReservationCalendarScreen({ shopId }: Props) {
+export default function ReservationCalendarScreen({ shop }: ReservationCalendarScreenProps) {
   const {
+    selectedDate,
     reservations,
-    status,
-    errorMessage,
-    actionStatus,
-    actionError,
-    fetchForShop,
-    addReservation,
+    listStatus,
+    listErrorMessage,
+    formVisible,
+    form,
+    formStatus,
+    formErrorMessage,
+    actionPendingId,
+    shiftSelectedDate,
+    fetchReservations,
+    toggleForm,
+    setFormField,
+    submitReservation,
     updateStatus,
-  } = useReservationStore();
-  const goToOnboarding = useAppNavStore((s) => s.goToOnboarding);
-
-  const today = useMemo(() => new Date(), []);
-  const [weekStart, setWeekStart] = useState(() => startOfWeek(today));
-  const [selectedDate, setSelectedDate] = useState(() => toDateKey(today));
-  const [showForm, setShowForm] = useState(false);
-  const [formName, setFormName] = useState('');
-  const [formPhone, setFormPhone] = useState('');
-  const [formTime, setFormTime] = useState('10:00');
-  const [formDuration, setFormDuration] = useState('60');
-  const [formMemo, setFormMemo] = useState('');
-  const [formError, setFormError] = useState<string | null>(null);
+  } = useReservationCalendarStore();
 
   useEffect(() => {
-    fetchForShop(shopId);
-  }, [shopId]);
-
-  const weekDays = useMemo(() => buildWeekDays(weekStart), [weekStart]);
-
-  const reservationsForSelectedDate = useMemo(
-    () =>
-      reservations
-        .filter((r) => r.start_at.slice(0, 10) === selectedDate)
-        .sort((a, b) => a.start_at.localeCompare(b.start_at)),
-    [reservations, selectedDate]
-  );
-
-  const handleAddReservation = async () => {
-    setFormError(null);
-
-    if (!formName.trim()) {
-      setFormError('고객 이름을 입력해주세요.');
-      return;
-    }
-    if (!/^\d{1,2}:\d{2}$/.test(formTime)) {
-      setFormError('시간은 HH:mm 형식으로 입력해주세요. 예) 14:30');
-      return;
-    }
-    const duration = Number(formDuration);
-    if (!Number.isFinite(duration) || duration <= 0) {
-      setFormError('소요 시간(분)을 올바르게 입력해주세요.');
-      return;
-    }
-
-    const ok = await addReservation(shopId, {
-      customer_name: formName.trim(),
-      customer_phone: formPhone.trim(),
-      date: selectedDate,
-      time: formTime,
-      durationMinutes: duration,
-      memo: formMemo.trim(),
-    });
-
-    if (ok) {
-      setFormName('');
-      setFormPhone('');
-      setFormMemo('');
-      setFormTime('10:00');
-      setFormDuration('60');
-      setShowForm(false);
-    } else {
-      setFormError(useReservationStore.getState().actionError ?? '예약 추가 중 오류가 발생했습니다.');
-    }
-  };
+    fetchReservations(shop.id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [shop.id, selectedDate]);
 
   return (
-    <View style={styles.flex} testID="reservation-calendar-screen">
+    <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <View style={styles.header}>
-        <View>
-          <Text style={styles.title}>예약 캘린더</Text>
-          <Text style={styles.subtitle}>shop_id: {shopId}</Text>
-        </View>
-        <Pressable onPress={goToOnboarding} testID="nav-add-shop">
-          <Text style={styles.headerLink}>+ 샵 등록</Text>
-        </Pressable>
+        <Text style={styles.shopName}>{shop.name}</Text>
+        <Text style={styles.headerTitle}>예약 캘린더</Text>
       </View>
 
-      <View style={styles.weekNav}>
+      <View style={styles.dateNav}>
         <Pressable
-          onPress={() =>
-            setWeekStart((prev) => {
-              const d = new Date(prev);
-              d.setDate(d.getDate() - 7);
-              return d;
-            })
-          }
-          testID="prev-week"
-          hitSlop={8}
+          style={styles.dateNavButton}
+          onPress={() => shiftSelectedDate(-1)}
+          testID="prev-day-button"
         >
-          <Text style={styles.weekNavArrow}>‹</Text>
+          <Text style={styles.dateNavButtonText}>이전 날</Text>
         </Pressable>
-        <Text style={styles.weekLabel}>
-          {weekDays[0].getMonth() + 1}월 {weekDays[0].getDate()}일 - {weekDays[6].getMonth() + 1}월{' '}
-          {weekDays[6].getDate()}일
+        <Text style={styles.dateLabel} testID="selected-date-label">
+          {formatDateKeyLabel(selectedDate)}
         </Text>
         <Pressable
-          onPress={() =>
-            setWeekStart((prev) => {
-              const d = new Date(prev);
-              d.setDate(d.getDate() + 7);
-              return d;
-            })
-          }
-          testID="next-week"
-          hitSlop={8}
+          style={styles.dateNavButton}
+          onPress={() => shiftSelectedDate(1)}
+          testID="next-day-button"
         >
-          <Text style={styles.weekNavArrow}>›</Text>
+          <Text style={styles.dateNavButtonText}>다음 날</Text>
         </Pressable>
       </View>
 
-      <View style={styles.dayStrip}>
-        {weekDays.map((day) => {
-          const key = toDateKey(day);
-          const selected = key === selectedDate;
-          const isToday = key === toDateKey(today);
-          return (
-            <Pressable
-              key={key}
-              onPress={() => setSelectedDate(key)}
-              style={[styles.dayCell, selected && styles.dayCellSelected]}
-              testID={`day-${key}`}
-            >
-              <Text style={[styles.dayWeekday, selected && styles.dayTextSelected]}>
-                {WEEKDAY_LABELS[day.getDay()]}
-              </Text>
-              <Text
-                style={[
-                  styles.dayNumber,
-                  selected && styles.dayTextSelected,
-                  isToday && !selected && styles.dayNumberToday,
-                ]}
-              >
-                {day.getDate()}
-              </Text>
-            </Pressable>
-          );
-        })}
-      </View>
-
-      {status === 'loading' ? (
-        <View style={styles.centered}>
-          <ActivityIndicator color={theme.colors.ink900} />
-        </View>
-      ) : errorMessage ? (
-        <View style={styles.centered}>
-          <Text style={styles.errorText} testID="reservation-error">
-            {errorMessage}
-          </Text>
-        </View>
+      {listStatus === 'loading' ? (
+        <ActivityIndicator style={styles.listLoading} />
+      ) : listStatus === 'error' ? (
+        <Text style={styles.errorText} testID="reservation-list-error">
+          {listErrorMessage}
+        </Text>
+      ) : reservations.length === 0 ? (
+        <Text style={styles.emptyText} testID="reservation-list-empty">
+          이 날짜에 예약이 없습니다.
+        </Text>
       ) : (
         <FlatList
-          data={reservationsForSelectedDate}
-          keyExtractor={(item) => item.id}
-          contentContainerStyle={styles.list}
           testID="reservation-list"
-          ListEmptyComponent={<Text style={styles.emptyText}>선택한 날짜에 예약이 없어요.</Text>}
-          renderItem={({ item }) => <ReservationCard item={item} onChangeStatus={updateStatus} />}
+          data={reservations}
+          keyExtractor={(item) => item.id}
+          contentContainerStyle={styles.listContent}
+          renderItem={({ item }) => (
+            <ReservationRow
+              reservation={item}
+              isPending={actionPendingId === item.id}
+              onConfirm={() => updateStatus(shop.id, item.id, 'confirmed')}
+              onCancel={() => updateStatus(shop.id, item.id, 'cancelled')}
+            />
+          )}
         />
       )}
 
-      {showForm ? (
-        <ScrollView
-          style={styles.formSheet}
-          contentContainerStyle={styles.formSheetContent}
-          testID="reservation-form"
-        >
-          <Text style={styles.formTitle}>{selectedDate} 예약 추가</Text>
+      <Pressable style={styles.addButton} onPress={toggleForm} testID="toggle-add-reservation">
+        <Text style={styles.addButtonText}>{formVisible ? '닫기' : '+ 새 예약'}</Text>
+      </Pressable>
 
-          <Text style={styles.label}>고객 이름 *</Text>
+      {formVisible ? (
+        <ScrollView style={styles.form} contentContainerStyle={styles.formContent}>
+          <Text style={styles.label}>고객명 *</Text>
           <TextInput
             style={styles.input}
-            value={formName}
-            onChangeText={setFormName}
             placeholder="예) 홍길동"
-            testID="reservation-name-input"
+            value={form.customerName}
+            onChangeText={(text) => setFormField('customerName', text)}
+            testID="reservation-customer-name-input"
           />
 
-          <Text style={styles.label}>연락처</Text>
+          <Text style={styles.label}>전화번호</Text>
           <TextInput
             style={styles.input}
-            value={formPhone}
-            onChangeText={setFormPhone}
             placeholder="010-0000-0000"
+            value={form.customerPhone}
+            onChangeText={(text) => setFormField('customerPhone', text)}
             keyboardType="phone-pad"
-            testID="reservation-phone-input"
+            testID="reservation-customer-phone-input"
           />
 
-          <View style={styles.row}>
-            <View style={styles.rowItem}>
-              <Text style={styles.label}>시작 시간 *</Text>
-              <TextInput
-                style={styles.input}
-                value={formTime}
-                onChangeText={setFormTime}
-                placeholder="14:00"
-                testID="reservation-time-input"
-              />
-            </View>
-            <View style={styles.rowItem}>
-              <Text style={styles.label}>소요 시간(분) *</Text>
-              <TextInput
-                style={styles.input}
-                value={formDuration}
-                onChangeText={setFormDuration}
-                keyboardType="number-pad"
-                testID="reservation-duration-input"
-              />
-            </View>
+          <Text style={styles.label}>서비스명 *</Text>
+          <TextInput
+            style={styles.input}
+            placeholder="예) 골프 개인레슨 1회"
+            value={form.serviceName}
+            onChangeText={(text) => setFormField('serviceName', text)}
+            testID="reservation-service-name-input"
+          />
+
+          <Text style={styles.label}>시작 시각 (HH:mm) *</Text>
+          <TextInput
+            style={styles.input}
+            placeholder="14:00"
+            value={form.startTime}
+            onChangeText={(text) => setFormField('startTime', text)}
+            testID="reservation-start-time-input"
+          />
+
+          <Text style={styles.label}>소요 시간 *</Text>
+          <View style={styles.chipRow}>
+            {DURATION_OPTIONS.map((option) => {
+              const selected = form.durationMinutes === option.minutes;
+              return (
+                <Pressable
+                  key={option.minutes}
+                  onPress={() => setFormField('durationMinutes', option.minutes)}
+                  style={[styles.chip, selected && styles.chipSelected]}
+                  testID={`duration-chip-${option.minutes}`}
+                >
+                  <Text style={[styles.chipText, selected && styles.chipTextSelected]}>{option.label}</Text>
+                </Pressable>
+              );
+            })}
           </View>
 
           <Text style={styles.label}>메모</Text>
           <TextInput
             style={[styles.input, styles.multilineInput]}
-            value={formMemo}
-            onChangeText={setFormMemo}
+            placeholder="참고 메모 (선택)"
+            value={form.memo}
+            onChangeText={(text) => setFormField('memo', text)}
             multiline
+            numberOfLines={3}
             testID="reservation-memo-input"
           />
 
-          {formError ? (
+          {formErrorMessage ? (
             <Text style={styles.errorText} testID="reservation-form-error">
-              {formError}
+              {formErrorMessage}
             </Text>
           ) : null}
 
-          <View style={styles.formActions}>
-            <Pressable
-              style={styles.secondaryButton}
-              onPress={() => {
-                setShowForm(false);
-                setFormError(null);
-              }}
-              testID="cancel-add-reservation"
-            >
-              <Text style={styles.secondaryButtonText}>취소</Text>
-            </Pressable>
-            <Pressable
-              style={[styles.submitButton, actionStatus === 'submitting' && styles.submitButtonDisabled]}
-              onPress={handleAddReservation}
-              disabled={actionStatus === 'submitting'}
-              testID="submit-add-reservation"
-            >
-              {actionStatus === 'submitting' ? (
-                <ActivityIndicator color="#fff" />
-              ) : (
-                <Text style={styles.submitButtonText}>예약 추가</Text>
-              )}
-            </Pressable>
-          </View>
+          <Pressable
+            style={[styles.submitButton, formStatus === 'submitting' && styles.submitButtonDisabled]}
+            onPress={() => submitReservation(shop.id)}
+            disabled={formStatus === 'submitting'}
+            testID="submit-reservation"
+          >
+            {formStatus === 'submitting' ? (
+              <ActivityIndicator color="#fff" />
+            ) : (
+              <Text style={styles.submitButtonText}>예약 등록</Text>
+            )}
+          </Pressable>
         </ScrollView>
-      ) : (
-        <Pressable style={styles.fab} onPress={() => setShowForm(true)} testID="open-add-reservation">
-          <Text style={styles.fabText}>+ 예약 추가</Text>
-        </Pressable>
-      )}
-    </View>
+      ) : null}
+    </KeyboardAvoidingView>
   );
 }
 
-function ReservationCard({
-  item,
-  onChangeStatus,
-}: {
-  item: Reservation;
-  onChangeStatus: (id: string, status: ReservationStatus) => void;
-}) {
-  const time = item.start_at.slice(11, 16);
-  const endTime = item.end_at.slice(11, 16);
-  const badgeStyle =
-    item.status === 'confirmed'
-      ? styles.badgeConfirmed
-      : item.status === 'cancelled'
-      ? styles.badgeCancelled
-      : styles.badgePending;
-  const badgeTextStyle =
-    item.status === 'confirmed'
-      ? styles.badgeTextConfirmed
-      : item.status === 'cancelled'
-      ? styles.badgeTextCancelled
-      : styles.badgeTextPending;
+interface ReservationRowProps {
+  reservation: Reservation;
+  isPending: boolean;
+  onConfirm: () => void;
+  onCancel: () => void;
+}
+
+function ReservationRow({ reservation, isPending, onConfirm, onCancel }: ReservationRowProps) {
+  const canConfirm = reservation.status === 'pending';
+  const canCancel = reservation.status !== 'cancelled';
 
   return (
-    <View style={styles.card} testID={`reservation-card-${item.id}`}>
-      <View style={styles.cardHeader}>
-        <Text style={styles.cardTime}>
-          {time} - {endTime}
-        </Text>
-        <View style={[styles.badge, badgeStyle]}>
-          <Text style={[styles.badgeText, badgeTextStyle]}>{STATUS_LABEL[item.status]}</Text>
+    <View style={styles.row} testID={`reservation-row-${reservation.id}`}>
+      <View style={styles.rowHeader}>
+        <Text style={styles.rowTime}>{formatTimeRange(reservation.start_at, reservation.end_at)}</Text>
+        <View style={[styles.statusBadge, styles[`statusBadge_${reservation.status}` as const]]}>
+          <Text style={styles.statusBadgeText}>{STATUS_LABEL[reservation.status]}</Text>
         </View>
       </View>
-      <Text style={styles.cardName}>{item.customer_name}</Text>
-      {item.customer_phone ? <Text style={styles.cardSubtext}>{item.customer_phone}</Text> : null}
-      {item.memo ? <Text style={styles.cardSubtext}>{item.memo}</Text> : null}
+      <Text style={styles.rowService}>{reservation.service_name}</Text>
+      <Text style={styles.rowCustomer}>
+        {reservation.customer_name}
+        {reservation.customer_phone ? ` · ${reservation.customer_phone}` : ''}
+      </Text>
+      {reservation.memo ? <Text style={styles.rowMemo}>{reservation.memo}</Text> : null}
 
-      {item.status !== 'cancelled' ? (
-        <View style={styles.cardActions}>
-          {item.status === 'pending' ? (
-            <Pressable onPress={() => onChangeStatus(item.id, 'confirmed')} testID={`confirm-${item.id}`}>
-              <Text style={styles.cardActionConfirm}>확정하기</Text>
-            </Pressable>
-          ) : null}
-          <Pressable onPress={() => onChangeStatus(item.id, 'cancelled')} testID={`cancel-${item.id}`}>
-            <Text style={styles.cardActionCancel}>취소하기</Text>
+      <View style={styles.rowActions}>
+        {canConfirm ? (
+          <Pressable
+            style={styles.rowActionButton}
+            onPress={onConfirm}
+            disabled={isPending}
+            testID={`confirm-reservation-${reservation.id}`}
+          >
+            {isPending ? <ActivityIndicator size="small" /> : <Text style={styles.rowActionText}>확정</Text>}
           </Pressable>
-        </View>
-      ) : null}
+        ) : null}
+        {canCancel ? (
+          <Pressable
+            style={[styles.rowActionButton, styles.rowActionButtonDanger]}
+            onPress={onCancel}
+            disabled={isPending}
+            testID={`cancel-reservation-${reservation.id}`}
+          >
+            {isPending ? (
+              <ActivityIndicator size="small" />
+            ) : (
+              <Text style={[styles.rowActionText, styles.rowActionTextDanger]}>취소</Text>
+            )}
+          </Pressable>
+        ) : null}
+      </View>
     </View>
   );
 }
@@ -373,260 +258,204 @@ function ReservationCard({
 const styles = StyleSheet.create({
   flex: {
     flex: 1,
-    backgroundColor: theme.colors.bg,
   },
   header: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'flex-start',
-    paddingHorizontal: 20,
-    paddingTop: 56,
+    paddingTop: 64,
+    paddingHorizontal: 24,
     paddingBottom: 12,
   },
-  title: {
-    fontSize: 22,
+  shopName: {
+    fontSize: 14,
+    color: '#666',
+  },
+  headerTitle: {
+    fontSize: 24,
     fontWeight: '700',
-    color: theme.colors.ink900,
   },
-  subtitle: {
-    fontSize: 12,
-    color: theme.colors.ink400,
-    marginTop: 2,
-  },
-  headerLink: {
-    fontSize: 13,
-    fontWeight: '600',
-    color: theme.colors.accent,
-    paddingVertical: 4,
-  },
-  weekNav: {
+  dateNav: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingHorizontal: 20,
+    paddingHorizontal: 24,
+    paddingBottom: 12,
+  },
+  dateNavButton: {
+    borderWidth: 1,
+    borderColor: '#ccc',
+    borderRadius: 8,
+    paddingHorizontal: 12,
     paddingVertical: 8,
   },
-  weekNavArrow: {
-    fontSize: 22,
-    color: theme.colors.ink600,
-    paddingHorizontal: 12,
+  dateNavButtonText: {
+    fontSize: 13,
+    color: '#333',
   },
-  weekLabel: {
-    fontSize: 14,
-    fontWeight: '600',
-    color: theme.colors.ink900,
-  },
-  dayStrip: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    paddingHorizontal: 16,
-    paddingBottom: 12,
-  },
-  dayCell: {
-    width: 42,
-    height: 58,
-    borderRadius: 12,
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 4,
-  },
-  dayCellSelected: {
-    backgroundColor: theme.colors.ink900,
-  },
-  dayWeekday: {
-    fontSize: 11,
-    color: theme.colors.ink400,
-  },
-  dayNumber: {
+  dateLabel: {
     fontSize: 15,
     fontWeight: '600',
-    color: theme.colors.ink900,
   },
-  dayNumberToday: {
-    color: theme.colors.accent,
-  },
-  dayTextSelected: {
-    color: '#fff',
-  },
-  centered: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    padding: 24,
-  },
-  list: {
-    paddingHorizontal: 16,
-    paddingBottom: 120,
-    gap: 12,
+  listLoading: {
+    marginTop: 24,
   },
   emptyText: {
     textAlign: 'center',
-    color: theme.colors.ink400,
-    marginTop: 40,
+    marginTop: 32,
+    color: '#666',
     fontSize: 14,
   },
-  card: {
-    backgroundColor: theme.colors.surface,
+  listContent: {
+    paddingHorizontal: 24,
+    paddingBottom: 16,
+    gap: 12,
+  },
+  row: {
     borderWidth: 1,
-    borderColor: theme.colors.border,
-    borderRadius: 14,
-    padding: 16,
+    borderColor: '#e0e0e0',
+    borderRadius: 12,
+    padding: 14,
+    marginBottom: 12,
     gap: 4,
   },
-  cardHeader: {
+  rowHeader: {
     flexDirection: 'row',
-    justifyContent: 'space-between',
     alignItems: 'center',
+    justifyContent: 'space-between',
   },
-  cardTime: {
-    fontSize: 14,
-    fontWeight: '700',
-    color: theme.colors.ink900,
-  },
-  cardName: {
+  rowTime: {
     fontSize: 15,
-    fontWeight: '600',
-    color: theme.colors.ink900,
-    marginTop: 4,
+    fontWeight: '700',
   },
-  cardSubtext: {
-    fontSize: 13,
-    color: theme.colors.ink600,
-  },
-  cardActions: {
-    flexDirection: 'row',
-    gap: 16,
-    marginTop: 10,
-  },
-  cardActionConfirm: {
-    fontSize: 13,
-    fontWeight: '600',
-    color: theme.colors.success,
-  },
-  cardActionCancel: {
-    fontSize: 13,
-    fontWeight: '600',
-    color: theme.colors.danger,
-  },
-  badge: {
-    borderRadius: 999,
+  statusBadge: {
+    borderRadius: 12,
     paddingHorizontal: 10,
     paddingVertical: 4,
+    backgroundColor: '#eee',
   },
-  badgeText: {
+  statusBadge_pending: {
+    backgroundColor: '#fff3cd',
+  },
+  statusBadge_confirmed: {
+    backgroundColor: '#d4edda',
+  },
+  statusBadge_cancelled: {
+    backgroundColor: '#f1f1f1',
+  },
+  statusBadgeText: {
     fontSize: 12,
     fontWeight: '600',
+    color: '#333',
   },
-  badgePending: {
-    backgroundColor: theme.colors.accentTint,
+  rowService: {
+    fontSize: 15,
+    fontWeight: '600',
+    marginTop: 4,
   },
-  badgeTextPending: {
-    color: theme.colors.accent,
-  },
-  badgeConfirmed: {
-    backgroundColor: theme.colors.successTint,
-  },
-  badgeTextConfirmed: {
-    color: theme.colors.success,
-  },
-  badgeCancelled: {
-    backgroundColor: theme.colors.dangerTint,
-  },
-  badgeTextCancelled: {
-    color: theme.colors.danger,
-  },
-  errorText: {
-    color: theme.colors.danger,
+  rowCustomer: {
     fontSize: 13,
-    textAlign: 'center',
+    color: '#555',
   },
-  fab: {
-    position: 'absolute',
-    bottom: 24,
-    alignSelf: 'center',
-    backgroundColor: theme.colors.ink900,
-    borderRadius: 999,
-    paddingHorizontal: 24,
+  rowMemo: {
+    fontSize: 12,
+    color: '#888',
+    marginTop: 2,
+  },
+  rowActions: {
+    flexDirection: 'row',
+    gap: 8,
+    marginTop: 10,
+  },
+  rowActionButton: {
+    borderWidth: 1,
+    borderColor: '#1a1a1a',
+    borderRadius: 8,
+    paddingHorizontal: 14,
+    paddingVertical: 6,
+  },
+  rowActionButtonDanger: {
+    borderColor: '#d32f2f',
+  },
+  rowActionText: {
+    fontSize: 13,
+    fontWeight: '600',
+    color: '#1a1a1a',
+  },
+  rowActionTextDanger: {
+    color: '#d32f2f',
+  },
+  addButton: {
+    marginHorizontal: 24,
+    marginBottom: 12,
+    backgroundColor: '#1a1a1a',
+    borderRadius: 8,
     paddingVertical: 14,
+    alignItems: 'center',
   },
-  fabText: {
+  addButtonText: {
     color: '#fff',
     fontSize: 15,
     fontWeight: '600',
   },
-  formSheet: {
-    position: 'absolute',
-    bottom: 0,
-    left: 0,
-    right: 0,
-    maxHeight: '75%',
-    backgroundColor: theme.colors.surface,
-    borderTopLeftRadius: 20,
-    borderTopRightRadius: 20,
-    borderWidth: 1,
-    borderColor: theme.colors.border,
+  form: {
+    maxHeight: 420,
+    borderTopWidth: 1,
+    borderTopColor: '#eee',
   },
-  formSheetContent: {
-    padding: 20,
-    paddingBottom: 32,
+  formContent: {
+    padding: 24,
     gap: 4,
-  },
-  formTitle: {
-    fontSize: 17,
-    fontWeight: '700',
-    color: theme.colors.ink900,
-    marginBottom: 8,
   },
   label: {
     fontSize: 13,
     fontWeight: '600',
-    color: theme.colors.ink900,
+    color: '#333',
     marginTop: 12,
     marginBottom: 6,
   },
   input: {
     borderWidth: 1,
-    borderColor: theme.colors.border,
-    borderRadius: 10,
+    borderColor: '#ccc',
+    borderRadius: 8,
     paddingHorizontal: 12,
     paddingVertical: 10,
     fontSize: 15,
-    color: theme.colors.ink900,
-    backgroundColor: theme.colors.surface,
   },
   multilineInput: {
     minHeight: 70,
     textAlignVertical: 'top',
   },
-  row: {
+  chipRow: {
     flexDirection: 'row',
-    gap: 12,
+    flexWrap: 'wrap',
+    gap: 8,
   },
-  rowItem: {
-    flex: 1,
-  },
-  formActions: {
-    flexDirection: 'row',
-    gap: 12,
-    marginTop: 20,
-  },
-  secondaryButton: {
-    flex: 1,
+  chip: {
     borderWidth: 1,
-    borderColor: theme.colors.border,
-    borderRadius: 10,
-    paddingVertical: 14,
-    alignItems: 'center',
+    borderColor: '#ccc',
+    borderRadius: 20,
+    paddingHorizontal: 14,
+    paddingVertical: 8,
   },
-  secondaryButtonText: {
-    fontSize: 15,
-    fontWeight: '600',
-    color: theme.colors.ink900,
+  chipSelected: {
+    backgroundColor: '#1a1a1a',
+    borderColor: '#1a1a1a',
+  },
+  chipText: {
+    fontSize: 13,
+    color: '#333',
+  },
+  chipTextSelected: {
+    color: '#fff',
+  },
+  errorText: {
+    color: '#d32f2f',
+    fontSize: 13,
+    marginTop: 16,
+    marginHorizontal: 24,
   },
   submitButton: {
-    flex: 1,
-    backgroundColor: theme.colors.ink900,
-    borderRadius: 10,
+    marginTop: 20,
+    backgroundColor: '#1a1a1a',
+    borderRadius: 8,
     paddingVertical: 14,
     alignItems: 'center',
   },

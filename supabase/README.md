@@ -8,10 +8,7 @@
 - 아직 로그인 화면이 없으므로 앱은 `supabase.auth.signInAnonymously()`로 세션을 만들어 `owner_user_id`를 채운다. **Supabase 대시보드 > Authentication > Providers에서 Anonymous Sign-ins를 켜야 동작한다.**
 
 ## 0002_create_reservations.sql
-- `reservations` 테이블 생성 (예약 캘린더 기능). `shop_id`로 `shops`를 참조해 멀티테넌시 원칙을 따른다.
-- RLS는 `shops.owner_user_id = auth.uid()`인 샵의 예약만 select/insert/update 가능하도록 제한 (customer-facing 예약 신청 화면은 아직 없으므로 지금은 오너만 CRUD 가능).
-- `status`는 `pending`(대기) → `confirmed`(확정) / `cancelled`(취소)로 전이한다.
-
-## 0003_create_notification_queue.sql
-- `notification_queue` 테이블 + 트리거 생성. product-spec.md의 "비동기 알림 큐" 원칙에 따라, 예약이 생성되거나 `status`가 바뀔 때 앱 코드가 알림을 직접 보내지 않고 DB 트리거(`enqueue_reservation_notification`)가 큐에 행을 적재만 한다.
-- 실제 SMS/푸시 발송 워커(큐를 폴링해 처리)는 아직 없다. 다음 알림 관련 작업에서 Edge Function/cron으로 구현 예정.
+- `reservations` 테이블 생성 (샵 운영자용 예약 캘린더). `shop_id uuid references public.shops(id)`로 멀티테넌시 원칙을 따르며, RLS는 `shops.owner_user_id = auth.uid()`인 샵의 예약만 select/insert/update 가능하도록 제한한다.
+- `notification_queue` 테이블 생성. 예약 생성/확정/변경/취소 시 앱 코드가 알림을 직접(동기) 보내지 않고, `reservations` 테이블에 대한 `AFTER INSERT/UPDATE` 트리거(`enqueue_reservation_notification`, `security definer`)가 자동으로 큐에 이벤트를 적재한다. 클라이언트는 큐에 직접 insert/update할 수 없고 자신의 샵 큐만 select(조회/디버깅용)할 수 있다.
+- **아직 미검증**: 개발 샌드박스에서는 이 프로젝트의 서비스 롤 키/DB 연결 문자열이 없어 마이그레이션을 직접 적용할 수 없었다. Supabase 대시보드 SQL Editor에서 0001, 0002를 순서대로 실행해야 실제 테이블이 생성된다 (`select * from public.shops limit 1`로 확인했을 때 현재 `public.shops`, `public.reservations` 테이블이 모두 스키마 캐시에 없는 상태 = 아직 적용 전).
+- 실제 알림 발송(SMS/푸시 연동)은 이 마이그레이션 범위 밖이며, 백로그의 "알림 큐" 기능에서 큐를 폴링해 발송하는 워커/함수를 별도로 구현해야 한다.
