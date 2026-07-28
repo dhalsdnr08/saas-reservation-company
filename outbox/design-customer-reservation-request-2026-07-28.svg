@@ -1,0 +1,125 @@
+<svg width="375" height="820" viewBox="0 0 375 820" xmlns="http://www.w3.org/2000/svg" font-family="'Apple SD Gothic Neo','Pretendard',sans-serif">
+  <rect x="0" y="0" width="375" height="820" fill="#FBF9F6" />
+
+  <!-- Step indicator: step 2 of 4 -->
+  <g>
+    <circle cx="24" cy="40" r="6" fill="#1B1F3B" />
+    <circle cx="46" cy="40" r="8" fill="#FF8A3D" />
+    <circle cx="70" cy="40" r="6" fill="none" stroke="#E4E1DA" stroke-width="1.5" />
+    <circle cx="94" cy="40" r="6" fill="none" stroke="#E4E1DA" stroke-width="1.5" />
+  </g>
+
+  <!-- Header -->
+  <text x="24" y="78" font-size="20" font-weight="700" fill="#1B1F3B">민욱 골프레슨</text>
+  <text x="24" y="98" font-size="13" fill="#4A4E68">골프레슨</text>
+
+  <text x="24" y="134" font-size="16" font-weight="700" fill="#1B1F3B">언제 방문하시겠어요?</text>
+
+  <!-- Date strip -->
+  <g>
+    <!-- day cells -->
+    <g>
+      <rect x="24" y="152" width="44" height="60" rx="12" fill="#FFFFFF" stroke="#E4E1DA" />
+      <text x="46" y="174" font-size="11" fill="#8A8D9E" text-anchor="middle">오늘</text>
+      <text x="46" y="196" font-size="15" font-weight="600" fill="#1B1F3B" text-anchor="middle">28</text>
+    </g>
+    <g>
+      <rect x="74" y="152" width="44" height="60" rx="12" fill="#1B1F3B" />
+      <text x="96" y="174" font-size="11" fill="#FFFFFF" text-anchor="middle" opacity="0.7">수</text>
+      <text x="96" y="196" font-size="15" font-weight="700" fill="#FFFFFF" text-anchor="middle">29</text>
+    </g>
+    <g>
+      <rect x="124" y="152" width="44" height="60" rx="12" fill="#FFFFFF" stroke="#E4E1DA" />
+      <text x="146" y="174" font-size="11" fill="#8A8D9E" text-anchor="middle">목</text>
+      <text x="146" y="196" font-size="15" font-weight="600" fill="#1B1F3B" text-anchor="middle">30</text>
+    </g>
+    <g>
+      <rect x="174" y="152" width="44" height="60" rx="12" fill="#FFFFFF" stroke="#E4E1DA" />
+      <text x="196" y="174" font-size="11" fill="#8A8D9E" text-anchor="middle">금</text>
+      <text x="196" y="196" font-size="15" font-weight="600" fill="#1B1F3B" text-anchor="middle">31</text>
+    </g>
+    <g>
+      <rect x="224" y="152" width="44" height="60" rx="12" fill="#FFFFFF" stroke="#E4E1DA" />
+      <text x="246" y="174" font-size="11" fill="#8A8D9E" text-anchor="middle">토</text>
+      <text x="246" y="196" font-size="15" font-weight="600" fill="#1B1F3B" text-anchor="middle">1</text>
+    </g>
+    <g>
+      <rect x="274" y="152" width="44" height="60" rx="12" fill="#FFFFFF" stroke="#E4E1DA" opacity="0.5" />
+      <text x="296" y="174" font-size="11" fill="#8A8D9E" text-anchor="middle" opacity="0.5">일</text>
+      <text x="296" y="196" font-size="15" font-weight="600" fill="#1B1F3B" text-anchor="middle" opacity="0.5">2</text>
+    </g>
+    <!-- fade hint for more days -->
+    <rect x="318" y="152" width="33" height="60" fill="url(#fadeRight)" />
+  </g>
+  <defs>
+    <linearGradient id="fadeRight" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#FBF9F6" stop-opacity="0" />
+      <stop offset="1" stop-color="#FBF9F6" stop-opacity="1" />
+    </linearGradient>
+  </defs>
+
+  <!-- caption -->
+  <text x="24" y="240" font-size="16" font-weight="700" fill="#1B1F3B">몇 시가 좋으세요?</text>
+  <g>
+    <rect x="24" y="250" width="12" height="12" rx="3" fill="#E4E1DA" />
+    <text x="42" y="260" font-size="12" fill="#8A8D9E">회색은 이미 예약된 시간이에요</text>
+  </g>
+
+  <!-- time slot grid: 4 columns -->
+  <!-- row 1: 09:00 -->
+  <g>
+    <rect x="24" y="272" width="76" height="44" rx="10" fill="#FFFFFF" stroke="#E4E1DA" />
+    <text x="62" y="298" font-size="13" font-weight="600" fill="#1B1F3B" text-anchor="middle">09:00</text>
+
+    <rect x="108" y="272" width="76" height="44" rx="10" fill="#E4E1DA" />
+    <text x="146" y="298" font-size="13" fill="#8A8D9E" text-anchor="middle" text-decoration="line-through">09:30</text>
+
+    <rect x="192" y="272" width="76" height="44" rx="10" fill="#FFFFFF" stroke="#E4E1DA" />
+    <text x="230" y="298" font-size="13" font-weight="600" fill="#1B1F3B" text-anchor="middle">10:00</text>
+
+    <rect x="276" y="272" width="75" height="44" rx="10" fill="#FFFFFF" stroke="#E4E1DA" />
+    <text x="313" y="298" font-size="13" font-weight="600" fill="#1B1F3B" text-anchor="middle">10:30</text>
+  </g>
+
+  <!-- row 2: selected slot highlighted -->
+  <g>
+    <rect x="24" y="326" width="76" height="44" rx="10" fill="#FFFFFF" stroke="#E4E1DA" />
+    <text x="62" y="352" font-size="13" font-weight="600" fill="#1B1F3B" text-anchor="middle">11:00</text>
+
+    <rect x="108" y="326" width="76" height="44" rx="10" fill="#FF8A3D" />
+    <text x="146" y="352" font-size="13" font-weight="700" fill="#FFFFFF" text-anchor="middle">11:30</text>
+
+    <rect x="192" y="326" width="76" height="44" rx="10" fill="#E4E1DA" />
+    <text x="230" y="352" font-size="13" fill="#8A8D9E" text-anchor="middle" text-decoration="line-through">12:00</text>
+
+    <rect x="276" y="326" width="75" height="44" rx="10" fill="#E4E1DA" />
+    <text x="313" y="352" font-size="13" fill="#8A8D9E" text-anchor="middle" text-decoration="line-through">12:30</text>
+  </g>
+
+  <!-- row 3 -->
+  <g>
+    <rect x="24" y="380" width="76" height="44" rx="10" fill="#FFFFFF" stroke="#E4E1DA" />
+    <text x="62" y="406" font-size="13" font-weight="600" fill="#1B1F3B" text-anchor="middle">13:00</text>
+
+    <rect x="108" y="380" width="76" height="44" rx="10" fill="#FFFFFF" stroke="#E4E1DA" />
+    <text x="146" y="406" font-size="13" font-weight="600" fill="#1B1F3B" text-anchor="middle">13:30</text>
+
+    <rect x="192" y="380" width="76" height="44" rx="10" fill="#FFFFFF" stroke="#E4E1DA" />
+    <text x="230" y="406" font-size="13" font-weight="600" fill="#1B1F3B" text-anchor="middle">14:00</text>
+
+    <rect x="276" y="380" width="75" height="44" rx="10" fill="#FFFFFF" stroke="#E4E1DA" />
+    <text x="313" y="406" font-size="13" font-weight="600" fill="#1B1F3B" text-anchor="middle">14:30</text>
+  </g>
+
+  <text x="24" y="446" font-size="12" fill="#8A8D9E">아래로 더 내리면 20:00까지 볼 수 있어요</text>
+
+  <!-- summary card hint (bottom, above CTA) -->
+  <rect x="24" y="700" width="327" height="52" rx="12" fill="#FFF3E9" />
+  <text x="40" y="722" font-size="12" fill="#4A4E68">선택한 시간</text>
+  <text x="40" y="742" font-size="14" font-weight="700" fill="#1B1F3B">7월 29일(수) 11:30 · 1시간</text>
+
+  <!-- bottom CTA row -->
+  <text x="24" y="800" font-size="14" font-weight="600" fill="#4A4E68">이전</text>
+  <rect x="100" y="774" width="251" height="48" rx="14" fill="#FF8A3D" />
+  <text x="225" y="804" font-size="15" font-weight="700" fill="#FFFFFF" text-anchor="middle">다음</text>
+</svg>
