@@ -9,8 +9,12 @@ import {
   TextInput,
   View,
 } from 'react-native';
+import ConsentCheckbox from '../components/ConsentCheckbox';
 import { useShopOnboardingStore } from '../store/useShopOnboardingStore';
 import { Shop, SHOP_CATEGORY_OPTIONS } from '../types/shop';
+import { colors } from '../theme/colors';
+import { spacing, radius } from '../theme/spacing';
+import { typography } from '../theme/typography';
 
 // docs/legal/consent-templates.md "1. 샵 온보딩 화면" 문구 그대로 사용 (변경 시 두 곳 함께 수정)
 const PRIVACY_CONSENT_TEXT =
@@ -118,16 +122,12 @@ export default function ShopOnboardingScreen({ onShopCreated }: ShopOnboardingSc
           testID="shop-description-input"
         />
 
-        <Pressable
-          style={styles.consentRow}
-          onPress={() => setField('agreedToPrivacy', !form.agreedToPrivacy)}
+        <ConsentCheckbox
+          checked={form.agreedToPrivacy}
+          onToggle={() => setField('agreedToPrivacy', !form.agreedToPrivacy)}
+          label={PRIVACY_CONSENT_TEXT}
           testID="privacy-consent-checkbox"
-        >
-          <View style={[styles.checkbox, form.agreedToPrivacy && styles.checkboxChecked]}>
-            {form.agreedToPrivacy ? <Text style={styles.checkboxMark}>✓</Text> : null}
-          </View>
-          <Text style={styles.consentText}>{PRIVACY_CONSENT_TEXT}</Text>
-        </Pressable>
+        />
 
         {errorMessage ? (
           <Text style={styles.errorText} testID="shop-onboarding-error">
@@ -145,7 +145,7 @@ export default function ShopOnboardingScreen({ onShopCreated }: ShopOnboardingSc
           testID="submit-shop-onboarding"
         >
           {isSubmitting ? (
-            <ActivityIndicator color="#fff" />
+            <ActivityIndicator color={colors.surface} />
           ) : (
             <Text style={styles.submitButtonText}>등록하기</Text>
           )}
@@ -158,42 +158,49 @@ export default function ShopOnboardingScreen({ onShopCreated }: ShopOnboardingSc
 const styles = StyleSheet.create({
   flex: {
     flex: 1,
+    backgroundColor: colors.bg,
   },
   container: {
-    padding: 24,
+    padding: spacing.xxl - 4,
     paddingTop: 64,
-    gap: 4,
+    gap: spacing.xs,
+    backgroundColor: colors.bg,
   },
   centered: {
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
-    padding: 24,
-    gap: 12,
+    padding: spacing.xxl - 4,
+    gap: spacing.md,
+    backgroundColor: colors.bg,
   },
   title: {
-    fontSize: 24,
-    fontWeight: '700',
+    fontSize: typography.display.fontSize,
+    fontWeight: typography.display.fontWeight,
+    letterSpacing: typography.display.letterSpacing,
+    color: colors.ink900,
   },
   subtitle: {
-    fontSize: 14,
-    color: '#666',
-    marginBottom: 16,
+    fontSize: typography.body.fontSize,
+    color: colors.ink600,
+    marginBottom: spacing.lg,
   },
   label: {
-    fontSize: 13,
-    fontWeight: '600',
-    color: '#333',
-    marginTop: 12,
-    marginBottom: 6,
+    fontSize: typography.label.fontSize,
+    fontWeight: typography.label.fontWeight,
+    color: colors.ink900,
+    marginTop: spacing.md,
+    marginBottom: spacing.sm - 2,
   },
   input: {
     borderWidth: 1,
-    borderColor: '#ccc',
-    borderRadius: 8,
-    paddingHorizontal: 12,
-    paddingVertical: 10,
-    fontSize: 15,
+    borderColor: colors.border,
+    borderRadius: radius.md,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.sm + 2,
+    fontSize: typography.body.fontSize,
+    color: colors.ink900,
+    backgroundColor: colors.surface,
   },
   multilineInput: {
     minHeight: 90,
@@ -202,95 +209,68 @@ const styles = StyleSheet.create({
   chipRow: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    gap: 8,
+    gap: spacing.sm,
   },
   chip: {
     borderWidth: 1,
-    borderColor: '#ccc',
-    borderRadius: 20,
-    paddingHorizontal: 14,
-    paddingVertical: 8,
+    borderColor: colors.border,
+    borderRadius: radius.pill,
+    paddingHorizontal: spacing.lg - 2,
+    paddingVertical: spacing.sm,
+    backgroundColor: colors.surface,
   },
   chipSelected: {
-    backgroundColor: '#1a1a1a',
-    borderColor: '#1a1a1a',
+    backgroundColor: colors.ink900,
+    borderColor: colors.ink900,
   },
   chipText: {
-    fontSize: 13,
-    color: '#333',
+    fontSize: typography.caption.fontSize + 1,
+    color: colors.ink600,
   },
   chipTextSelected: {
-    color: '#fff',
+    color: colors.surface,
   },
   errorText: {
-    color: '#d32f2f',
-    fontSize: 13,
-    marginTop: 16,
-  },
-  consentRow: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    gap: 10,
-    marginTop: 20,
-  },
-  checkbox: {
-    width: 20,
-    height: 20,
-    borderRadius: 4,
-    borderWidth: 1,
-    borderColor: '#999',
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginTop: 1,
-  },
-  checkboxChecked: {
-    backgroundColor: '#1a1a1a',
-    borderColor: '#1a1a1a',
-  },
-  checkboxMark: {
-    color: '#fff',
-    fontSize: 13,
-    fontWeight: '700',
-  },
-  consentText: {
-    flex: 1,
-    fontSize: 12,
-    color: '#555',
-    lineHeight: 18,
+    color: colors.danger,
+    fontSize: typography.caption.fontSize + 1,
+    marginTop: spacing.lg,
   },
   submitButton: {
-    marginTop: 24,
-    backgroundColor: '#1a1a1a',
-    borderRadius: 8,
-    paddingVertical: 14,
+    marginTop: spacing.xxl - 4,
+    backgroundColor: colors.ink900,
+    borderRadius: radius.lg,
+    paddingVertical: spacing.md + 2,
     alignItems: 'center',
+    minHeight: 44,
+    justifyContent: 'center',
   },
   submitButtonDisabled: {
-    opacity: 0.6,
+    backgroundColor: colors.border,
   },
   submitButtonText: {
-    color: '#fff',
-    fontSize: 15,
-    fontWeight: '600',
+    color: colors.surface,
+    fontSize: typography.label.fontSize + 1,
+    fontWeight: typography.label.fontWeight,
   },
   successTitle: {
-    fontSize: 20,
-    fontWeight: '700',
+    fontSize: typography.title.fontSize + 1,
+    fontWeight: typography.title.fontWeight,
+    color: colors.ink900,
   },
   successSubtitle: {
-    fontSize: 13,
-    color: '#666',
+    fontSize: typography.caption.fontSize + 1,
+    color: colors.ink600,
   },
   secondaryButton: {
-    marginTop: 12,
-    borderWidth: 1,
-    borderColor: '#1a1a1a',
-    borderRadius: 8,
-    paddingHorizontal: 16,
-    paddingVertical: 10,
+    marginTop: spacing.md,
+    paddingHorizontal: spacing.lg,
+    paddingVertical: spacing.sm + 2,
+    minHeight: 44,
+    justifyContent: 'center',
   },
   secondaryButtonText: {
-    fontSize: 14,
-    fontWeight: '600',
+    fontSize: typography.label.fontSize,
+    fontWeight: typography.label.fontWeight,
+    color: colors.ink600,
   },
 });
