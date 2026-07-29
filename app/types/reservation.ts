@@ -16,6 +16,7 @@ export type CustomerConsentSource = 'operator_entry' | 'self_service';
 export interface Reservation {
   id: string;
   shop_id: string;
+  staff_id: string | null;
   customer_name: string;
   customer_phone: string | null;
   service_name: string;
@@ -36,6 +37,7 @@ export interface ReservationFormInput {
   startTime: string;
   durationMinutes: number;
   memo: string;
+  staffId: string | null;
 }
 
 export interface DurationOption {

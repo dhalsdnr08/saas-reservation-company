@@ -27,3 +27,14 @@
 - `reservations.customer_consent_source` (`'operator_entry'` 또는 `'self_service'`), `reservations.customer_consented_at`: 운영자 대리입력/고객 직접입력 중 어느 경로로 동의를 받았는지와 그 시각을 기록.
 - 동의 문구 자체는 `docs/legal/consent-templates.md`에서 관리하며 이 마이그레이션은 컬럼만 추가한다.
 - **아직 미검증**: 이전 마이그레이션들과 동일하게 개발 샌드박스에서 실제 Supabase 프로젝트에 적용해보지 못했다.
+
+## 0005_staff_management.sql
+- 직원 관리(백로그 5번): `staff` 테이블(`shop_id`, `user_id`(초대 수락 전 null), `name`, `phone`, `invite_code`(uuid, unique), `status`(`invited`/`active`/`revoked`)) 추가.
+- 헬퍼 함수 `is_shop_owner`/`is_shop_staff_member`/`current_staff_id` (모두 `security definer`): RLS 정책 여러 곳에서 재사용. 향후 매출/정산 테이블을 만들 때도 `is_shop_owner`를 그대로 재사용해 "오너 전용" RLS를 적용할 수 있다 — 지금은 매출 테이블 자체가 없어 이 마이그레이션 범위에서 제외했다(백로그 8번에서 다룰 예정).
+- `accept_staff_invite(p_invite_code uuid)` RPC (`security definer`): 초대 코드로 직원 본인이 `user_id`를 채우고 `status`를 `active`로 바꾸는 유일한 통로. `staff` 테이블에는 "초대 코드로 아무나 조회" 가능한 select 정책을 열지 않고 이 함수 하나로 좁혔다 — 코드를 모르면 pending 초대 목록 자체를 볼 수 없다.
+- `staff` RLS: 오너는 자신의 샵 직원 전체 select/insert/update, 직원 본인은 자기 레코드 select, 같은 샵의 활성 직원끼리는 서로 이름을 볼 수 있도록 `staff_select_team_members` 정책 추가(팀 캘린더에서 담당자 식별용).
+- `shops`: 활성 직원도 자신이 속한 샵 정보를 조회할 수 있도록 `shops_select_staff_member` 정책 추가.
+- `reservations.staff_id` 컬럼 추가(`staff(id)` 참조, on delete set null). 팀 캘린더 공유(`reservations_select_team_shared`: 활성 직원은 같은 샵 예약 전체 조회 가능)와 "본인 담당 건만 생성/수정"(`reservations_insert_staff_own`/`reservations_update_staff_own`: `staff_id`가 자기 자신이어야 함, 남의 예약을 가로채거나 재배정 불가) 정책을 추가. 오너는 기존 0002 정책으로 이미 전체 가능.
+- 겹침 방지 제약 재설계: 0003의 `reservations_no_overlap`(샵 전체 기준)을 지우고, `staff_id`가 있으면 "그 직원" 기준(`reservations_no_overlap_staff`), 없으면(담당자 미배정) 기존처럼 "샵 전체" 기준(`reservations_no_overlap_unassigned`)으로 겹침을 막도록 둘로 나눴다. 그래야 직원이 여러 명일 때 서로 다른 직원이 동시간대에 각자 예약을 받는 정상적인 경우까지 막지 않는다.
+- 개인정보 동의: 초대를 입력(발송)하는 오너는 직원 본인이 아니므로 이 화면(`StaffManagementScreen`)은 대리입력 안내 문구만 표시한다(0002 memo 안내와 동일 원칙). 실제 동의는 초대를 수락하는 직원 본인이 화면 앞에 있는 시점(`StaffInviteAcceptScreen`)에 받으며, `accept_staff_invite`가 `consented_at`을 함께 기록한다.
+- **아직 미검증**: 이전 마이그레이션들과 동일하게 개발 샌드박스에서 실제 Supabase 프로젝트에 적용해보지 못했다.

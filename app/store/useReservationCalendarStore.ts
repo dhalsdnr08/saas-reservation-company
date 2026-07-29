@@ -2,9 +2,12 @@ import { create } from 'zustand';
 import { combineDateAndTime, isValidTime, shiftDateKey, todayDateKey } from '../lib/date';
 import { supabase } from '../lib/supabase';
 import { DURATION_OPTIONS, Reservation, ReservationFormInput, ReservationStatus } from '../types/reservation';
+import { Staff } from '../types/staff';
 
 type ListStatus = 'idle' | 'loading' | 'error';
 type FormStatus = 'idle' | 'submitting' | 'error';
+
+const EXCLUSION_VIOLATION_CODE = '23P01';
 
 const initialForm: ReservationFormInput = {
   customerName: '',
@@ -13,6 +16,7 @@ const initialForm: ReservationFormInput = {
   startTime: '10:00',
   durationMinutes: DURATION_OPTIONS[0].minutes,
   memo: '',
+  staffId: null,
 };
 
 interface ReservationCalendarState {
@@ -20,6 +24,7 @@ interface ReservationCalendarState {
   reservations: Reservation[];
   listStatus: ListStatus;
   listErrorMessage: string | null;
+  staffOptions: Staff[];
   formVisible: boolean;
   form: ReservationFormInput;
   formStatus: FormStatus;
@@ -29,6 +34,7 @@ interface ReservationCalendarState {
   setSelectedDate: (dateKey: string) => void;
   shiftSelectedDate: (days: number) => void;
   fetchReservations: (shopId: string) => Promise<void>;
+  fetchStaffOptions: (shopId: string) => Promise<void>;
   toggleForm: () => void;
   setFormField: <K extends keyof ReservationFormInput>(field: K, value: ReservationFormInput[K]) => void;
   submitReservation: (shopId: string) => Promise<void>;
@@ -40,6 +46,7 @@ export const useReservationCalendarStore = create<ReservationCalendarState>((set
   reservations: [],
   listStatus: 'idle',
   listErrorMessage: null,
+  staffOptions: [],
   formVisible: false,
   form: initialForm,
   formStatus: 'idle',
@@ -73,6 +80,21 @@ export const useReservationCalendarStore = create<ReservationCalendarState>((set
     } catch (err) {
       const message = err instanceof Error ? err.message : '예약 목록을 불러오지 못했습니다.';
       set({ listStatus: 'error', listErrorMessage: message });
+    }
+  },
+
+  // 팀 전체 직원 목록 (담당자 배정 선택지 + 예약 카드에 담당자 이름 표시용).
+  // 오너는 전체, 직원은 같은 샵의 활성 동료까지 RLS로 조회 가능하다.
+  fetchStaffOptions: async (shopId) => {
+    const { data, error } = await supabase
+      .from('staff')
+      .select('id,shop_id,name,phone,status,invite_code,invited_at,accepted_at')
+      .eq('shop_id', shopId)
+      .eq('status', 'active')
+      .order('accepted_at', { ascending: true });
+
+    if (!error) {
+      set({ staffOptions: data ?? [] });
     }
   },
 
@@ -111,6 +133,7 @@ export const useReservationCalendarStore = create<ReservationCalendarState>((set
 
       const { error } = await supabase.from('reservations').insert({
         shop_id: shopId,
+        staff_id: form.staffId,
         customer_name: form.customerName.trim(),
         customer_phone: form.customerPhone.trim() || null,
         service_name: form.serviceName.trim(),
@@ -124,6 +147,18 @@ export const useReservationCalendarStore = create<ReservationCalendarState>((set
       set({ formStatus: 'idle', formErrorMessage: null, formVisible: false, form: initialForm });
       await get().fetchReservations(shopId);
     } catch (err) {
+      const code = (err as { code?: string } | null)?.code;
+
+      if (code === EXCLUSION_VIOLATION_CODE) {
+        set({
+          formStatus: 'error',
+          formErrorMessage: form.staffId
+            ? '해당 담당자의 같은 시간대에 이미 다른 예약이 있어요. 시간을 다시 확인해주세요.'
+            : '같은 시간대에 이미 다른 예약이 있어요. 시간을 다시 확인해주세요.',
+        });
+        return;
+      }
+
       const message = err instanceof Error ? err.message : '예약 등록 중 오류가 발생했습니다.';
       set({ formStatus: 'error', formErrorMessage: message });
     }

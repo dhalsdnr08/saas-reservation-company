@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import { ensureShopOwnerSession } from '../lib/shopOwnerSession';
+import { ensureAppSession } from '../lib/session';
 import { isSupabaseConfigured, supabase } from '../lib/supabase';
 import { ShopOnboardingInput } from '../types/shop';
 
@@ -59,7 +59,7 @@ export const useShopOnboardingStore = create<ShopOnboardingState>((set, get) => 
     set({ status: 'submitting', errorMessage: null });
 
     try {
-      const session = await ensureShopOwnerSession();
+      const session = await ensureAppSession();
       const ownerUserId = session?.user.id;
 
       if (!ownerUserId) {
