@@ -17,8 +17,12 @@ export const colors = {
 
 // 예약 상태 배지 공통 매핑 (docs/design-system.md 1-2절).
 // danger는 시스템 에러 전용 — 취소(cancelled)는 정상적인 상태 변화이므로 neutralSurface/ink400을 쓴다.
+// 직원 상태(invited/active/revoked)도 같은 원칙: revoked는 정상적인 관리 조치이지 에러가 아니므로 중립색을 쓴다.
 export const statusColors = {
   pending: { bg: colors.accentTint, text: colors.accent },
   confirmed: { bg: colors.successTint, text: colors.success },
   cancelled: { bg: colors.neutralSurface, text: colors.ink400 },
+  invited: { bg: colors.accentTint, text: colors.accent },
+  active: { bg: colors.successTint, text: colors.success },
+  revoked: { bg: colors.neutralSurface, text: colors.ink400 },
 } as const;

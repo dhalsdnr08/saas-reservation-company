@@ -16,6 +16,7 @@ import { formatDateKeyLabel, formatTimeRange } from '../lib/date';
 import { useReservationCalendarStore } from '../store/useReservationCalendarStore';
 import { DURATION_OPTIONS, Reservation, ReservationStatus } from '../types/reservation';
 import { Shop } from '../types/shop';
+import { ShopRole } from '../store/useCurrentShopStore';
 import { colors } from '../theme/colors';
 import { spacing, radius } from '../theme/spacing';
 import { typography } from '../theme/typography';
@@ -26,16 +27,27 @@ const STATUS_LABEL: Record<ReservationStatus, string> = {
   cancelled: '취소',
 };
 
+const UNASSIGNED_LABEL = '담당 미배정';
+
 interface ReservationCalendarScreenProps {
   shop: Shop;
+  role: ShopRole;
+  staffId: string | null;
+  onManageStaff?: () => void;
 }
 
-export default function ReservationCalendarScreen({ shop }: ReservationCalendarScreenProps) {
+export default function ReservationCalendarScreen({
+  shop,
+  role,
+  staffId,
+  onManageStaff,
+}: ReservationCalendarScreenProps) {
   const {
     selectedDate,
     reservations,
     listStatus,
     listErrorMessage,
+    staffOptions,
     formVisible,
     form,
     formStatus,
@@ -43,6 +55,7 @@ export default function ReservationCalendarScreen({ shop }: ReservationCalendarS
     actionPendingId,
     shiftSelectedDate,
     fetchReservations,
+    fetchStaffOptions,
     toggleForm,
     setFormField,
     submitReservation,
@@ -54,11 +67,35 @@ export default function ReservationCalendarScreen({ shop }: ReservationCalendarS
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [shop.id, selectedDate]);
 
+  useEffect(() => {
+    fetchStaffOptions(shop.id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [shop.id]);
+
+  // 직원 계정은 새 예약을 열 때마다 담당자가 항상 자기 자신으로 고정된다(남의 예약으로 등록 불가 — RLS로도 강제됨).
+  useEffect(() => {
+    if (formVisible && role === 'staff' && form.staffId !== staffId) {
+      setFormField('staffId', staffId);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [formVisible, role, staffId]);
+
+  const staffNameById = new Map(staffOptions.map((member) => [member.id, member.name]));
+
   return (
     <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <View style={styles.header}>
-        <Text style={styles.shopName}>{shop.name}</Text>
-        <Text style={styles.headerTitle}>예약 캘린더</Text>
+        <View style={styles.headerRow}>
+          <View>
+            <Text style={styles.shopName}>{shop.name}</Text>
+            <Text style={styles.headerTitle}>예약 캘린더</Text>
+          </View>
+          {onManageStaff ? (
+            <Pressable style={styles.manageStaffButton} onPress={onManageStaff} testID="manage-staff-button">
+              <Text style={styles.manageStaffButtonText}>직원 관리</Text>
+            </Pressable>
+          ) : null}
+        </View>
       </View>
 
       <View style={styles.dateNav}>
@@ -100,6 +137,7 @@ export default function ReservationCalendarScreen({ shop }: ReservationCalendarS
           renderItem={({ item }) => (
             <ReservationRow
               reservation={item}
+              staffName={item.staff_id ? staffNameById.get(item.staff_id) ?? null : null}
               isPending={actionPendingId === item.id}
               onConfirm={() => updateStatus(shop.id, item.id, 'confirmed')}
               onCancel={() => updateStatus(shop.id, item.id, 'cancelled')}
@@ -168,6 +206,40 @@ export default function ReservationCalendarScreen({ shop }: ReservationCalendarS
             })}
           </View>
 
+          <Text style={styles.label}>담당 직원</Text>
+          {role === 'staff' ? (
+            <Text style={styles.assignedSelfText} testID="reservation-staff-self">
+              나 ({staffOptions.find((member) => member.id === staffId)?.name ?? '담당자'})
+            </Text>
+          ) : staffOptions.length === 0 ? (
+            <Text style={styles.assignedSelfText}>초대한 직원이 없어 미배정으로 등록됩니다.</Text>
+          ) : (
+            <View style={styles.chipRow}>
+              <Pressable
+                onPress={() => setFormField('staffId', null)}
+                style={[styles.chip, form.staffId === null && styles.chipSelected]}
+                testID="staff-chip-unassigned"
+              >
+                <Text style={[styles.chipText, form.staffId === null && styles.chipTextSelected]}>
+                  {UNASSIGNED_LABEL}
+                </Text>
+              </Pressable>
+              {staffOptions.map((member) => {
+                const selected = form.staffId === member.id;
+                return (
+                  <Pressable
+                    key={member.id}
+                    onPress={() => setFormField('staffId', member.id)}
+                    style={[styles.chip, selected && styles.chipSelected]}
+                    testID={`staff-chip-${member.id}`}
+                  >
+                    <Text style={[styles.chipText, selected && styles.chipTextSelected]}>{member.name}</Text>
+                  </Pressable>
+                );
+              })}
+            </View>
+          )}
+
           <Text style={styles.label}>메모</Text>
           <Text style={styles.memoNotice} testID="reservation-memo-notice">
             민감정보(건강정보 등)는 입력하지 마세요
@@ -208,12 +280,13 @@ export default function ReservationCalendarScreen({ shop }: ReservationCalendarS
 
 interface ReservationRowProps {
   reservation: Reservation;
+  staffName: string | null;
   isPending: boolean;
   onConfirm: () => void;
   onCancel: () => void;
 }
 
-function ReservationRow({ reservation, isPending, onConfirm, onCancel }: ReservationRowProps) {
+function ReservationRow({ reservation, staffName, isPending, onConfirm, onCancel }: ReservationRowProps) {
   const canConfirm = reservation.status === 'pending';
   const canCancel = reservation.status !== 'cancelled';
 
@@ -224,6 +297,9 @@ function ReservationRow({ reservation, isPending, onConfirm, onCancel }: Reserva
         <StatusBadge status={reservation.status} label={STATUS_LABEL[reservation.status]} />
       </View>
       <Text style={styles.rowService}>{reservation.service_name}</Text>
+      <Text style={styles.rowStaff} testID={`reservation-staff-${reservation.id}`}>
+        {staffName ?? UNASSIGNED_LABEL}
+      </Text>
       <Text style={styles.rowCustomer}>
         {reservation.customer_name}
         {reservation.customer_phone ? ` · ${reservation.customer_phone}` : ''}
@@ -270,6 +346,11 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.xxl - 4,
     paddingBottom: spacing.md,
   },
+  headerRow: {
+    flexDirection: 'row',
+    alignItems: 'flex-end',
+    justifyContent: 'space-between',
+  },
   shopName: {
     fontSize: typography.body.fontSize,
     color: colors.ink600,
@@ -278,6 +359,20 @@ const styles = StyleSheet.create({
     fontSize: typography.display.fontSize,
     fontWeight: typography.display.fontWeight,
     letterSpacing: typography.display.letterSpacing,
+    color: colors.ink900,
+  },
+  manageStaffButton: {
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: radius.md,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.sm,
+    minHeight: 44,
+    justifyContent: 'center',
+  },
+  manageStaffButtonText: {
+    fontSize: typography.caption.fontSize + 1,
+    fontWeight: '600',
     color: colors.ink900,
   },
   dateNav: {
@@ -343,6 +438,10 @@ const styles = StyleSheet.create({
     fontWeight: '600',
     color: colors.ink900,
     marginTop: spacing.xs,
+  },
+  rowStaff: {
+    fontSize: typography.caption.fontSize,
+    color: colors.ink400,
   },
   rowCustomer: {
     fontSize: typography.caption.fontSize + 1,
@@ -423,6 +522,10 @@ const styles = StyleSheet.create({
   multilineInput: {
     minHeight: 70,
     textAlignVertical: 'top',
+  },
+  assignedSelfText: {
+    fontSize: typography.body.fontSize,
+    color: colors.ink600,
   },
   memoNotice: {
     fontSize: typography.micro.fontSize,
