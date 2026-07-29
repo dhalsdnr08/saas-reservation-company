@@ -11,6 +11,8 @@ export const RESERVATION_STATUS_OPTIONS: ReservationStatusOption[] = [
   { value: 'cancelled', label: '취소' },
 ];
 
+export type CustomerConsentSource = 'operator_entry' | 'self_service';
+
 export interface Reservation {
   id: string;
   shop_id: string;
@@ -21,6 +23,8 @@ export interface Reservation {
   end_at: string;
   status: ReservationStatus;
   memo: string | null;
+  customer_consent_source: CustomerConsentSource | null;
+  customer_consented_at: string | null;
   created_at: string;
   updated_at: string;
 }

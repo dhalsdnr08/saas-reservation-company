@@ -165,6 +165,9 @@ export default function ReservationCalendarScreen({ shop }: ReservationCalendarS
           </View>
 
           <Text style={styles.label}>메모</Text>
+          <Text style={styles.memoNotice} testID="reservation-memo-notice">
+            민감정보(건강정보 등)는 입력하지 마세요
+          </Text>
           <TextInput
             style={[styles.input, styles.multilineInput]}
             placeholder="참고 메모 (선택)"
@@ -422,6 +425,11 @@ const styles = StyleSheet.create({
   multilineInput: {
     minHeight: 70,
     textAlignVertical: 'top',
+  },
+  memoNotice: {
+    fontSize: 11,
+    color: '#d32f2f',
+    marginBottom: 4,
   },
   chipRow: {
     flexDirection: 'row',

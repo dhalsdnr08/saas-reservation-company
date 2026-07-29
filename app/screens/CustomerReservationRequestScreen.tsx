@@ -24,6 +24,10 @@ const SHOP_CATEGORY_LABEL: Record<string, string> = {
 
 const NEXT_14_DAYS = Array.from({ length: 14 }, (_, i) => shiftDateKey(todayDateKey(), i));
 
+// docs/legal/consent-templates.md "2. 고객용 예약 신청 화면" 문구 그대로 사용 (변경 시 두 곳 함께 수정)
+const PRIVACY_CONSENT_TEXT =
+  '[필수] 개인정보 수집·이용에 동의합니다 — 수집 목적: 예약 신청 확인 및 안내, 수집 항목: 이름, 전화번호(및 메모 입력 시 그 내용), 보유 기간: 예약일로부터 [N]년(또는 예약 취소/완료 후 [N]일). 위 사항에 동의하지 않으실 경우 예약 신청이 제한됩니다.';
+
 interface CustomerReservationRequestScreenProps {
   shopId: string;
 }
@@ -46,6 +50,7 @@ export default function CustomerReservationRequestScreen({
     customerName,
     customerPhone,
     memo,
+    agreedToPrivacy,
     submitStatus,
     submitErrorMessage,
     loadShopProfile,
@@ -58,6 +63,7 @@ export default function CustomerReservationRequestScreen({
     goToStep3,
     goBackToStep,
     setCustomerField,
+    setAgreedToPrivacy,
     submitRequest,
     reset,
   } = useCustomerReservationRequestStore();
@@ -267,6 +273,17 @@ export default function CustomerReservationRequestScreen({
               testID="customer-memo-input"
             />
 
+            <Pressable
+              style={styles.consentRow}
+              onPress={() => setAgreedToPrivacy(!agreedToPrivacy)}
+              testID="privacy-consent-checkbox"
+            >
+              <View style={[styles.checkbox, agreedToPrivacy && styles.checkboxChecked]}>
+                {agreedToPrivacy ? <Text style={styles.checkboxMark}>✓</Text> : null}
+              </View>
+              <Text style={styles.consentText}>{PRIVACY_CONSENT_TEXT}</Text>
+            </Pressable>
+
             {submitErrorMessage ? (
               <Text style={styles.errorText} testID="submit-error">
                 {submitErrorMessage}
@@ -281,10 +298,10 @@ export default function CustomerReservationRequestScreen({
                 style={[
                   styles.primaryButton,
                   styles.primaryButtonGrow,
-                  submitStatus === 'submitting' && styles.primaryButtonDisabled,
+                  (submitStatus === 'submitting' || !agreedToPrivacy) && styles.primaryButtonDisabled,
                 ]}
                 onPress={() => submitRequest(shopId)}
-                disabled={submitStatus === 'submitting'}
+                disabled={submitStatus === 'submitting' || !agreedToPrivacy}
                 testID="submit-request-button"
               >
                 {submitStatus === 'submitting' ? (
@@ -571,6 +588,37 @@ const styles = StyleSheet.create({
     color: '#d32f2f',
     fontSize: 13,
     marginTop: 12,
+  },
+  consentRow: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: 10,
+    marginTop: 16,
+  },
+  checkbox: {
+    width: 20,
+    height: 20,
+    borderRadius: 4,
+    borderWidth: 1,
+    borderColor: '#999',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginTop: 1,
+  },
+  checkboxChecked: {
+    backgroundColor: '#FF8A3D',
+    borderColor: '#FF8A3D',
+  },
+  checkboxMark: {
+    color: '#fff',
+    fontSize: 13,
+    fontWeight: '700',
+  },
+  consentText: {
+    flex: 1,
+    fontSize: 12,
+    color: '#555',
+    lineHeight: 18,
   },
   successCircle: {
     width: 56,

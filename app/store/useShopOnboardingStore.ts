@@ -21,6 +21,7 @@ const initialForm: ShopOnboardingInput = {
   phone: '',
   address: '',
   description: '',
+  agreedToPrivacy: false,
 };
 
 export const useShopOnboardingStore = create<ShopOnboardingState>((set, get) => ({
@@ -42,6 +43,11 @@ export const useShopOnboardingStore = create<ShopOnboardingState>((set, get) => 
       return;
     }
 
+    if (!form.agreedToPrivacy) {
+      set({ status: 'error', errorMessage: '개인정보 수집·이용에 동의해주세요.' });
+      return;
+    }
+
     if (!isSupabaseConfigured) {
       set({
         status: 'error',
@@ -60,6 +66,8 @@ export const useShopOnboardingStore = create<ShopOnboardingState>((set, get) => 
         throw new Error('인증 세션을 생성하지 못했습니다.');
       }
 
+      const agreedAt = new Date().toISOString();
+
       const { data, error } = await supabase
         .from('shops')
         .insert({
@@ -69,6 +77,8 @@ export const useShopOnboardingStore = create<ShopOnboardingState>((set, get) => 
           phone: form.phone.trim() || null,
           address: form.address.trim() || null,
           description: form.description.trim() || null,
+          privacy_agreed_at: agreedAt,
+          terms_agreed_at: agreedAt,
         })
         .select('id')
         .single();

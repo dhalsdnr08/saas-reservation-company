@@ -31,6 +31,7 @@ interface CustomerReservationRequestState {
   customerName: string;
   customerPhone: string;
   memo: string;
+  agreedToPrivacy: boolean;
 
   submitStatus: SubmitStatus;
   submitErrorMessage: string | null;
@@ -45,6 +46,7 @@ interface CustomerReservationRequestState {
   goToStep3: () => void;
   goBackToStep: (step: CustomerReservationStep) => void;
   setCustomerField: (field: 'customerName' | 'customerPhone' | 'memo', value: string) => void;
+  setAgreedToPrivacy: (value: boolean) => void;
   submitRequest: (shopId: string) => Promise<void>;
   reset: () => void;
 }
@@ -68,6 +70,7 @@ const initialState = {
   customerName: '',
   customerPhone: '',
   memo: '',
+  agreedToPrivacy: false,
 
   submitStatus: 'idle' as SubmitStatus,
   submitErrorMessage: null as string | null,
@@ -149,10 +152,19 @@ export const useCustomerReservationRequestStore = create<CustomerReservationRequ
     goBackToStep: (step) => set({ step }),
 
     setCustomerField: (field, value) => set({ [field]: value } as Pick<CustomerReservationRequestState, typeof field>),
+    setAgreedToPrivacy: (value) => set({ agreedToPrivacy: value }),
 
     submitRequest: async (shopId) => {
-      const { customerName, customerPhone, serviceName, durationMinutes, selectedDate, selectedTime, memo } =
-        get();
+      const {
+        customerName,
+        customerPhone,
+        serviceName,
+        durationMinutes,
+        selectedDate,
+        selectedTime,
+        memo,
+        agreedToPrivacy,
+      } = get();
 
       if (!customerName.trim()) {
         set({ submitStatus: 'error', submitErrorMessage: '이름을 입력해주세요.' });
@@ -166,12 +178,17 @@ export const useCustomerReservationRequestStore = create<CustomerReservationRequ
         set({ submitStatus: 'error', submitErrorMessage: '예약 시간을 선택해주세요.' });
         return;
       }
+      if (!agreedToPrivacy) {
+        set({ submitStatus: 'error', submitErrorMessage: '개인정보 수집·이용에 동의해주세요.' });
+        return;
+      }
 
       set({ submitStatus: 'submitting', submitErrorMessage: null });
 
       try {
         const startAt = combineDateAndTime(selectedDate, selectedTime);
         const endAt = new Date(startAt.getTime() + durationMinutes * 60 * 1000);
+        const consentedAt = new Date().toISOString();
 
         const { error } = await supabase.from('reservations').insert({
           shop_id: shopId,
@@ -182,6 +199,8 @@ export const useCustomerReservationRequestStore = create<CustomerReservationRequ
           end_at: endAt.toISOString(),
           status: 'pending',
           memo: memo.trim() || null,
+          customer_consent_source: 'self_service',
+          customer_consented_at: consentedAt,
         });
 
         if (error) throw error;

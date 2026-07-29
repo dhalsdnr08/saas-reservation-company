@@ -18,6 +18,7 @@ export interface ShopOnboardingInput {
   phone: string;
   address: string;
   description: string;
+  agreedToPrivacy: boolean;
 }
 
 export interface Shop {

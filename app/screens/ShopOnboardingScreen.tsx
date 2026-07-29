@@ -12,6 +12,10 @@ import {
 import { useShopOnboardingStore } from '../store/useShopOnboardingStore';
 import { Shop, SHOP_CATEGORY_OPTIONS } from '../types/shop';
 
+// docs/legal/consent-templates.md "1. 샵 온보딩 화면" 문구 그대로 사용 (변경 시 두 곳 함께 수정)
+const PRIVACY_CONSENT_TEXT =
+  '[필수] 개인정보 수집·이용 동의 — 수집 목적: 샵 등록 및 서비스 제공, 수집 항목: 전화번호, 주소, 보유·이용 기간: 회원(샵) 탈퇴 시까지. 동의를 거부할 권리가 있으며, 동의 거부 시 샵 등록이 제한될 수 있습니다.';
+
 interface ShopOnboardingScreenProps {
   onShopCreated?: (shop: Shop) => void;
 }
@@ -114,6 +118,17 @@ export default function ShopOnboardingScreen({ onShopCreated }: ShopOnboardingSc
           testID="shop-description-input"
         />
 
+        <Pressable
+          style={styles.consentRow}
+          onPress={() => setField('agreedToPrivacy', !form.agreedToPrivacy)}
+          testID="privacy-consent-checkbox"
+        >
+          <View style={[styles.checkbox, form.agreedToPrivacy && styles.checkboxChecked]}>
+            {form.agreedToPrivacy ? <Text style={styles.checkboxMark}>✓</Text> : null}
+          </View>
+          <Text style={styles.consentText}>{PRIVACY_CONSENT_TEXT}</Text>
+        </Pressable>
+
         {errorMessage ? (
           <Text style={styles.errorText} testID="shop-onboarding-error">
             {errorMessage}
@@ -121,9 +136,12 @@ export default function ShopOnboardingScreen({ onShopCreated }: ShopOnboardingSc
         ) : null}
 
         <Pressable
-          style={[styles.submitButton, isSubmitting && styles.submitButtonDisabled]}
+          style={[
+            styles.submitButton,
+            (isSubmitting || !form.agreedToPrivacy) && styles.submitButtonDisabled,
+          ]}
           onPress={submit}
-          disabled={isSubmitting}
+          disabled={isSubmitting || !form.agreedToPrivacy}
           testID="submit-shop-onboarding"
         >
           {isSubmitting ? (
@@ -208,6 +226,37 @@ const styles = StyleSheet.create({
     color: '#d32f2f',
     fontSize: 13,
     marginTop: 16,
+  },
+  consentRow: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: 10,
+    marginTop: 20,
+  },
+  checkbox: {
+    width: 20,
+    height: 20,
+    borderRadius: 4,
+    borderWidth: 1,
+    borderColor: '#999',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginTop: 1,
+  },
+  checkboxChecked: {
+    backgroundColor: '#1a1a1a',
+    borderColor: '#1a1a1a',
+  },
+  checkboxMark: {
+    color: '#fff',
+    fontSize: 13,
+    fontWeight: '700',
+  },
+  consentText: {
+    flex: 1,
+    fontSize: 12,
+    color: '#555',
+    lineHeight: 18,
   },
   submitButton: {
     marginTop: 24,
