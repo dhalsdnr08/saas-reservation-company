@@ -20,3 +20,10 @@
 - `reservations_insert_public_pending` 정책: 익명(anon)/로그인(authenticated) 사용자가 `status='pending'`으로만 예약을 insert할 수 있도록 허용. 기존 운영자 전용 insert 정책과 permissive하게 OR 결합되므로 운영자 흐름에는 영향 없음.
 - `reservations_no_overlap` exclude 제약(`btree_gist` 확장 필요): 같은 샵에서 취소되지 않은 예약끼리 시간대가 겹치면 DB가 거부한다. 동시에 같은 시간대로 여러 건이 신청되는 경합(더블부킹)을 막기 위함.
 - **아직 미검증**: 0001·0002와 마찬가지로 개발 샌드박스에 이 프로젝트의 DB 연결 정보가 없어 실제 적용/동작 확인은 못했다. Supabase 대시보드 SQL Editor에서 0001~0003을 순서대로 실행해야 한다.
+
+## 0004_consent_columns.sql
+- `outbox/legal-note-2026-07-29.md` 5번 공통 권고사항 반영: 개인정보 동의 여부/시각을 기록하는 컬럼 추가.
+- `shops.privacy_agreed_at`, `shops.terms_agreed_at`: 샵 온보딩 화면에서 동의 체크박스를 체크하고 제출한 시각을 기록.
+- `reservations.customer_consent_source` (`'operator_entry'` 또는 `'self_service'`), `reservations.customer_consented_at`: 운영자 대리입력/고객 직접입력 중 어느 경로로 동의를 받았는지와 그 시각을 기록.
+- 동의 문구 자체는 `docs/legal/consent-templates.md`에서 관리하며 이 마이그레이션은 컬럼만 추가한다.
+- **아직 미검증**: 이전 마이그레이션들과 동일하게 개발 샌드박스에서 실제 Supabase 프로젝트에 적용해보지 못했다.
