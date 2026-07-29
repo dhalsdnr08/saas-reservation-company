@@ -45,3 +45,19 @@ export const DURATION_OPTIONS: DurationOption[] = [
   { minutes: 90, label: '1시간 30분' },
   { minutes: 120, label: '2시간' },
 ];
+
+// 고객용 예약 신청 화면에서 조회하는 공개 슬롯 정보 (개인정보 컬럼 제외, public_reservation_slots 뷰 대응)
+export interface ReservationSlot {
+  shop_id: string;
+  start_at: string;
+  end_at: string;
+  status: ReservationStatus;
+}
+
+export interface CustomerReservationFormInput {
+  serviceName: string;
+  durationMinutes: number;
+  customerName: string;
+  customerPhone: string;
+  memo: string;
+}
