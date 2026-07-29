@@ -1,0 +1,213 @@
+# 디자인 시스템 (전체 화면 공통)
+
+이 문서는 앱 전체가 공유하는 브랜드 토큰(컬러/타이포/스페이싱)과 공통 컴포넌트 스타일을 한 곳에서 관리하기 위한 것입니다.
+출처는 `inbox/done/design-request-2026-07-29.md`(전체 디자인 시스템 수립 요청)이며, 그 이전에 화면별 설계 문서(`outbox/design-shop-onboarding-2026-07-27.md`, `outbox/design-customer-reservation-request-2026-07-28.md`, `outbox/design-reservation-calendar-2026-07-29.md`)에서 화면마다 조금씩 다르게 반복 정의되던 토큰을 하나로 통합·확정한 버전입니다.
+
+화면 코드에서는 이 문서의 값을 그대로 복사해 쓰지 말고, 아래 3절의 코드 제안을 참고해 `app/theme/colors.ts` / `app/theme/typography.ts` / `app/theme/spacing.ts`(또는 팀이 선호하는 경로)로 실제 상수 파일을 만들어 import해서 쓰세요. 토큰을 바꿔야 할 때는 이 문서와 해당 상수 파일을 함께 수정합니다.
+
+**현재 상태(2026-07-29 기준)**: 세 화면(`ShopOnboardingScreen`, `ReservationCalendarScreen`, `CustomerReservationRequestScreen`) 모두 이 토큰을 코드로 갖고 있지 않고, 화면마다 `#1a1a1a`, `#ccc`, `#999`, `#f1f1f1`, `#d32f2f` 같은 하드코딩된 값을 제각각 씁니다. 이 문서는 그 상태를 정리하기 위한 것이며, 실제 리팩토링은 개발 부서 작업입니다.
+
+---
+
+## 1. 컬러
+
+### 1-1. 베이스
+
+| 토큰 | 값 | 용도 |
+|---|---|---|
+| `color.bg` | `#FBF9F6` | 전체 화면 배경 (순백 대신 따뜻한 오프화이트) |
+| `color.surface` | `#FFFFFF` | 카드, 입력창, 바텀시트 배경 |
+| `color.border` | `#E4E1DA` | 기본 테두리 |
+| `color.ink.900` | `#1B1F3B` | 타이틀, 본문 강조, Primary 버튼 배경 — 잉크 네이비 |
+| `color.ink.600` | `#4A4E68` | 보조 텍스트 |
+| `color.ink.400` | `#8A8D9E` | placeholder, 비활성 텍스트, 중립 상태(취소 등) |
+| `color.accent` | `#FF8A3D` | CTA 포인트, 선택 상태, 대기 상태 — 웜 코럴 |
+| `color.accent.tint` | `#FFF3E9` | 선택된 카드/칩 배경, 대기 상태 배지 배경 |
+| `color.success` | `#3E8E5C` | 성공, 확정 상태 |
+| `color.success.tint` | `#EAF6EE` | 성공 화면/확정 배지 배경 |
+| `color.danger` | `#D64545` | **시스템 에러 전용** (네트워크 실패, 조회 실패 등) |
+| `color.danger.tint` | `#FDECEC` | 에러 토스트/배너 배경 |
+| `color.neutralSurface` | `#F1F0EC` | 취소 등 "일상적 상태 변화" 배지 배경 |
+
+**원칙 — 빨강(danger)은 비즈니스 상태에 쓰지 않는다.** `outbox/design-reservation-calendar-2026-07-29.md`에서 이미 결정한 대로, 예약 취소는 사장님 입장에서 "위험"이 아니라 "일상적으로 발생하는 상태 변화"입니다. `danger`를 취소 같은 정상 비즈니스 흐름에 쓰면 실제 에러(네트워크 실패 등)와 시각적으로 구분이 안 되어 경고 피로(alert fatigue)가 생깁니다. **`danger`는 앱이 뭔가 실패했을 때만 쓰고, 비즈니스 상태 전환에는 절대 쓰지 않습니다.**
+
+### 1-2. 상태(status) 배지 — 공통 매핑
+
+예약 상태는 화면마다(운영자 캘린더, 고객 조회 등) 반복해서 나타나므로 색 매핑을 여기서 한 번만 정의하고 모든 화면이 참조합니다.
+
+| 상태 | 배지 배경 | 배지 텍스트 | 강조 바/점 |
+|---|---|---|---|
+| 대기(pending) | `accent.tint` | `accent` | `accent` |
+| 확정(confirmed) | `success.tint` | `success` | `success` |
+| 취소(cancelled) | `neutralSurface` | `ink.400` | `ink.400` |
+| (참고) 시스템 에러 | `danger.tint` | `danger` | — |
+
+### 1-3. 왜 이 컬러인가 (레퍼런스 대비)
+
+요청서가 언급한 공비서/네이버예약류 앱은 대부분 파랑/초록 계열 "믿을 수 있는 SaaS" 톤이거나, 뷰티 카테고리 특유의 파스텔 톤입니다. 이 제품은 골프레슨부터 눈썹스튜디오까지 업종을 가리지 않는 멀티 카테고리 SaaS이므로, 특정 업종에 치우친 색(스포츠 그린, 뷰티 파스텔) 대신 **따뜻한 오프화이트 + 잉크 네이비 + 코럴 액센트**로 "내 사업을 운영한다"는 확신을 주는 중립적이면서도 흔한 회색 SaaS 템플릿은 아닌 톤을 유지합니다 (`outbox/design-shop-onboarding-2026-07-27.md` 0절에서 최초 정의).
+
+---
+
+## 2. 타이포그래피
+
+폰트는 별도 커스텀 폰트 없이 시스템 폰트를 유지하되(Expo 기본), **크기/굵기/자간 스케일을 통일**합니다.
+
+| 토큰 | 크기 | 굵기 | 자간 | 용도 |
+|---|---|---|---|---|
+| `type.display` | 24~26px | 700 | -0.3 | 화면 타이틀 (온보딩 타이틀, 완료 화면 타이틀) |
+| `type.title` | 18~20px | 700 | 0 | 섹션 타이틀, 카드 내 강조 값(예: 예약 시간 프리뷰) |
+| `type.label` | 13~15px | 600 | 0 | 입력 필드 라벨, 서비스명, 버튼 텍스트 |
+| `type.body` | 15px | 400 | 0 | 본문, 입력값 |
+| `type.caption` | 12~13px | 400 | 0 | 서브텍스트, 헬프텍스트, 배지 텍스트 |
+| `type.micro` | 11px | 400 | 0 | 요일 라벨 등 최소 단위 텍스트 |
+
+색은 1절 컬러 토큰과 조합합니다(타이틀=`ink.900`, 서브텍스트=`ink.600`, placeholder=`ink.400`). 기존 화면들이 쓰던 `#333`/`#555`/`#1a1a1a` 회색조는 전부 `ink.*` 토큰으로 교체 대상입니다.
+
+---
+
+## 3. 스페이싱
+
+8px 기본 그리드를 쓰되, 필드/카드 사이는 "정보 밀도는 유지하되 그룹 구분은 뚜렷하게"라는 원칙(SKILL.md 3번 원칙)에 따라 4px보다 넉넉하게 잡습니다.
+
+| 토큰 | 값 | 용도 |
+|---|---|---|
+| `space.xs` | 4px | 아이콘-텍스트 간격 등 최소 여백 |
+| `space.sm` | 8px | 배지 내부 패딩, 칩 간격 |
+| `space.md` | 12px | 카드 내부 패딩(compact) |
+| `space.lg` | 16px | 카드 내부 패딩(default), 섹션 좌우 여백 |
+| `space.xl` | 20px | 입력 필드 그룹 간 세로 간격 |
+| `space.xxl` | 24~32px | 화면 상단/하단 여백, 섹션 간 간격 |
+
+### 라운드(radius)
+
+| 토큰 | 값 | 용도 |
+|---|---|---|
+| `radius.sm` | 4px | 체크박스 |
+| `radius.md` | 10px | 입력창 |
+| `radius.lg` | 14px | 카드, 버튼 |
+| `radius.pill` | 20px 이상(또는 height/2) | 배지, 세그먼트 토글, 고스트 버튼 |
+
+현재 화면들은 3px/4px/8px/12px/20px/28px가 파일마다 뒤섞여 있습니다(`app/screens/CustomerReservationRequestScreen.tsx` 기준). 위 4단계로 통일합니다.
+
+### 터치 타겟 (SKILL.md 4번 원칙)
+
+모든 탭 가능 요소는 **최소 44×44px**을 실제로 탭 가능한 영역으로 확보합니다. 시각적 크기가 44px보다 작아도 되는 요소(체크박스 20px, 아이콘 버튼 22px 등)는 `hitSlop` 또는 패딩으로 탭 영역만 44px까지 넓힙니다.
+- 현재 `ShopOnboardingScreen`/`CustomerReservationRequestScreen`의 동의 체크박스(`styles.checkbox`)는 시각 크기 20×20px에 `hitSlop`이 없어 실제 탭 영역이 44px 미만입니다 — 리팩토링 시 `hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}` 추가를 권장합니다(시각 크기는 20px 유지, 탭 영역만 확장).
+
+---
+
+## 4. 공통 컴포넌트 스타일
+
+### 4-1. 버튼
+
+| 상태 | 배경 | 텍스트 | 테두리 |
+|---|---|---|---|
+| Primary (진행) | `ink.900` | `#FFFFFF` | 없음 |
+| Primary (선택/포인트, 예: CTA 강조) | `accent` | `#FFFFFF` | 없음 |
+| Secondary | 투명 | `ink.600` | 없음 (텍스트 버튼) |
+| Ghost | 투명 | `accent` | `accent` 1.5px |
+| Disabled | `ink.400`의 20% 톤(또는 `#E4E1DA`) | `ink.400` | 없음 |
+
+- 높이 44px 이상, radius `radius.lg`(14px), 텍스트는 `type.label`(weight 600)
+- **"진행(다음 단계로)"과 "선택/포인트(강조)"는 서로 다른 색을 쓴다** — `ink.900`(진행)과 `accent`(선택/포인트) 두 강조색의 역할을 분리하는 것이 이 시스템의 핵심 규칙입니다(`outbox/design-shop-onboarding-2026-07-27.md` 2-(2) 참고). 한 화면에 두 종류의 "중요해 보이는" 버튼이 있으면 사용자가 어디로 가야 할지 헷갈리므로, 화면당 Primary는 하나만 두고 나머지는 Secondary/Ghost로 격하합니다.
+
+### 4-2. 입력창(TextInput)
+
+- `surface` 배경, `border` 1px, radius `radius.md`(10px)
+- 텍스트 `type.body`(15px), placeholder 색 `ink.400`
+- 포커스 시 테두리 `ink.900` 또는 `accent`(선택 입력형 필드일 때)로 전환
+- 자유 텍스트로 입력받으면 형식 오류가 나는 값(시각 등)은 텍스트 입력 대신 칩/시트 선택형으로 대체 — 예: 시작 시각 선택(`outbox/design-reservation-calendar-2026-07-29.md` 2-(2))
+
+### 4-3. 카드
+
+- `surface` 배경, `border` 1px, radius `radius.lg`(14px), 내부 패딩 `space.lg`(16px)
+- 상태를 표현해야 하는 카드(예약 카드 등)는 좌측에 4px 상태 컬러 바 (1-2 상태 매핑 참고)
+
+### 4-4. 체크박스
+
+- 시각 크기 20×20px, radius `radius.sm`(4px)
+- 미체크: `surface` 배경, 테두리 `ink.400`(현재 `#999`에서 변경)
+- 체크: 배경 `ink.900`, 체크 아이콘 흰색
+- 탭 영역은 3절 "터치 타겟" 기준으로 44px까지 `hitSlop`으로 확장
+
+### 4-5. 배지(상태 표시)
+
+- pill 형태(radius `radius.pill`), 내부 패딩 좌우 `space.sm`~`space.md`, 텍스트 `type.caption`(12px, weight 600)
+- 배경/텍스트 색은 1-2 상태 매핑을 그대로 사용 — 새로운 상태가 추가되면 이 표를 먼저 갱신하고 화면 코드에 반영
+
+---
+
+## 5. 아이콘 세트
+
+현재는 화면마다 이모지(⛳✨👁🏬, 수화기 등)를 임시로 쓰고 있습니다. 실제 구현 단계에서는 **`lucide-react-native`**로 통일하는 것을 제안합니다.
+
+- 이유: 트리쉐이킹 가능한 line-icon 세트로 React Native/Expo와 호환이 좋고, 무게감이 가벼워 이 시스템의 "따뜻하지만 과하지 않은" 톤과 잘 맞음(두껍고 채워진 아이콘보다 line 아이콘이 잉크 네이비/코럴 팔레트와 어울림)
+- 기본 크기: 18px(인라인, 예: 전화번호 앞 수화기), 22px(카드/버튼 내), 24px(헤더 액션)
+- 색은 컨텍스트에 맞는 텍스트 색을 그대로 따름 (별도 아이콘 전용 컬러 토큰 없음)
+- 카테고리 아이콘(골프레슨/피부관리/눈썹스튜디오/기타)은 `lucide-react-native`에서 업종을 직접 표현하는 아이콘이 마땅치 않을 수 있으므로, 이 4개만 예외적으로 커스텀 라인 아이콘(SVG)을 별도 제작하는 것을 권장 — 나머지 UI 아이콘(체크, 화살표, 캘린더, 전화 등)은 lucide 그대로 사용
+
+---
+
+## 6. 코드 제안 (Expo StyleSheet 상수)
+
+아래는 위 토큰을 그대로 옮긴 것입니다. 개발 부서가 이 내용을 기준으로 `app/theme/` 아래 실제 파일을 만들면 됩니다 (경로/파일 분리 방식은 팀 컨벤션에 맞게 조정 가능).
+
+```ts
+// app/theme/colors.ts
+export const colors = {
+  bg: '#FBF9F6',
+  surface: '#FFFFFF',
+  border: '#E4E1DA',
+  ink900: '#1B1F3B',
+  ink600: '#4A4E68',
+  ink400: '#8A8D9E',
+  accent: '#FF8A3D',
+  accentTint: '#FFF3E9',
+  success: '#3E8E5C',
+  successTint: '#EAF6EE',
+  danger: '#D64545',
+  dangerTint: '#FDECEC',
+  neutralSurface: '#F1F0EC',
+} as const;
+
+export const statusColors = {
+  pending: { bg: colors.accentTint, text: colors.accent },
+  confirmed: { bg: colors.successTint, text: colors.success },
+  cancelled: { bg: colors.neutralSurface, text: colors.ink400 },
+} as const;
+```
+
+```ts
+// app/theme/typography.ts
+export const typography = {
+  display: { fontSize: 25, fontWeight: '700', letterSpacing: -0.3 },
+  title: { fontSize: 19, fontWeight: '700' },
+  label: { fontSize: 14, fontWeight: '600' },
+  body: { fontSize: 15, fontWeight: '400' },
+  caption: { fontSize: 12, fontWeight: '400' },
+  micro: { fontSize: 11, fontWeight: '400' },
+} as const;
+```
+
+```ts
+// app/theme/spacing.ts
+export const spacing = {
+  xs: 4,
+  sm: 8,
+  md: 12,
+  lg: 16,
+  xl: 20,
+  xxl: 28,
+} as const;
+
+export const radius = {
+  sm: 4,
+  md: 10,
+  lg: 14,
+  pill: 20,
+} as const;
+
+export const minTouchTarget = 44;
+```
+
+이 세 파일은 제안 형태이며, 실제 도입 시 기존 화면(`ShopOnboardingScreen`, `ReservationCalendarScreen`, `CustomerReservationRequestScreen`)의 하드코딩된 색상값을 위 토큰으로 치환하는 리팩토링이 필요합니다(마이그레이션 상세는 `outbox/design-system-2026-07-29.md` 4절 참고).
