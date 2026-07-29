@@ -11,10 +11,14 @@ import {
   TextInput,
   View,
 } from 'react-native';
+import StatusBadge from '../components/StatusBadge';
 import { formatDateKeyLabel, formatTimeRange } from '../lib/date';
 import { useReservationCalendarStore } from '../store/useReservationCalendarStore';
 import { DURATION_OPTIONS, Reservation, ReservationStatus } from '../types/reservation';
 import { Shop } from '../types/shop';
+import { colors } from '../theme/colors';
+import { spacing, radius } from '../theme/spacing';
+import { typography } from '../theme/typography';
 
 const STATUS_LABEL: Record<ReservationStatus, string> = {
   pending: '대기',
@@ -191,7 +195,7 @@ export default function ReservationCalendarScreen({ shop }: ReservationCalendarS
             testID="submit-reservation"
           >
             {formStatus === 'submitting' ? (
-              <ActivityIndicator color="#fff" />
+              <ActivityIndicator color={colors.surface} />
             ) : (
               <Text style={styles.submitButtonText}>예약 등록</Text>
             )}
@@ -217,9 +221,7 @@ function ReservationRow({ reservation, isPending, onConfirm, onCancel }: Reserva
     <View style={styles.row} testID={`reservation-row-${reservation.id}`}>
       <View style={styles.rowHeader}>
         <Text style={styles.rowTime}>{formatTimeRange(reservation.start_at, reservation.end_at)}</Text>
-        <View style={[styles.statusBadge, styles[`statusBadge_${reservation.status}` as const]]}>
-          <Text style={styles.statusBadgeText}>{STATUS_LABEL[reservation.status]}</Text>
-        </View>
+        <StatusBadge status={reservation.status} label={STATUS_LABEL[reservation.status]} />
       </View>
       <Text style={styles.rowService}>{reservation.service_name}</Text>
       <Text style={styles.rowCustomer}>
@@ -241,7 +243,7 @@ function ReservationRow({ reservation, isPending, onConfirm, onCancel }: Reserva
         ) : null}
         {canCancel ? (
           <Pressable
-            style={[styles.rowActionButton, styles.rowActionButtonDanger]}
+            style={[styles.rowActionButton, styles.rowActionButtonCancel]}
             onPress={onCancel}
             disabled={isPending}
             testID={`cancel-reservation-${reservation.id}`}
@@ -249,7 +251,7 @@ function ReservationRow({ reservation, isPending, onConfirm, onCancel }: Reserva
             {isPending ? (
               <ActivityIndicator size="small" />
             ) : (
-              <Text style={[styles.rowActionText, styles.rowActionTextDanger]}>취소</Text>
+              <Text style={[styles.rowActionText, styles.rowActionTextCancel]}>취소</Text>
             )}
           </Pressable>
         ) : null}
@@ -261,63 +263,70 @@ function ReservationRow({ reservation, isPending, onConfirm, onCancel }: Reserva
 const styles = StyleSheet.create({
   flex: {
     flex: 1,
+    backgroundColor: colors.bg,
   },
   header: {
     paddingTop: 64,
-    paddingHorizontal: 24,
-    paddingBottom: 12,
+    paddingHorizontal: spacing.xxl - 4,
+    paddingBottom: spacing.md,
   },
   shopName: {
-    fontSize: 14,
-    color: '#666',
+    fontSize: typography.body.fontSize,
+    color: colors.ink600,
   },
   headerTitle: {
-    fontSize: 24,
-    fontWeight: '700',
+    fontSize: typography.display.fontSize,
+    fontWeight: typography.display.fontWeight,
+    letterSpacing: typography.display.letterSpacing,
+    color: colors.ink900,
   },
   dateNav: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingHorizontal: 24,
-    paddingBottom: 12,
+    paddingHorizontal: spacing.xxl - 4,
+    paddingBottom: spacing.md,
   },
   dateNavButton: {
     borderWidth: 1,
-    borderColor: '#ccc',
-    borderRadius: 8,
-    paddingHorizontal: 12,
-    paddingVertical: 8,
+    borderColor: colors.border,
+    borderRadius: radius.md,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.sm,
+    minHeight: 44,
+    justifyContent: 'center',
   },
   dateNavButtonText: {
-    fontSize: 13,
-    color: '#333',
+    fontSize: typography.caption.fontSize + 1,
+    color: colors.ink600,
   },
   dateLabel: {
-    fontSize: 15,
-    fontWeight: '600',
+    fontSize: typography.body.fontSize,
+    fontWeight: typography.label.fontWeight,
+    color: colors.ink900,
   },
   listLoading: {
-    marginTop: 24,
+    marginTop: spacing.xxl - 4,
   },
   emptyText: {
     textAlign: 'center',
-    marginTop: 32,
-    color: '#666',
-    fontSize: 14,
+    marginTop: spacing.xxl + 4,
+    color: colors.ink600,
+    fontSize: typography.body.fontSize,
   },
   listContent: {
-    paddingHorizontal: 24,
-    paddingBottom: 16,
-    gap: 12,
+    paddingHorizontal: spacing.xxl - 4,
+    paddingBottom: spacing.lg,
+    gap: spacing.md,
   },
   row: {
     borderWidth: 1,
-    borderColor: '#e0e0e0',
-    borderRadius: 12,
-    padding: 14,
-    marginBottom: 12,
-    gap: 4,
+    borderColor: colors.border,
+    borderRadius: radius.lg,
+    padding: spacing.lg - 2,
+    marginBottom: spacing.md,
+    gap: spacing.xs,
+    backgroundColor: colors.surface,
   },
   rowHeader: {
     flexDirection: 'row',
@@ -325,154 +334,146 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
   },
   rowTime: {
-    fontSize: 15,
+    fontSize: typography.body.fontSize,
     fontWeight: '700',
-  },
-  statusBadge: {
-    borderRadius: 12,
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-    backgroundColor: '#eee',
-  },
-  statusBadge_pending: {
-    backgroundColor: '#fff3cd',
-  },
-  statusBadge_confirmed: {
-    backgroundColor: '#d4edda',
-  },
-  statusBadge_cancelled: {
-    backgroundColor: '#f1f1f1',
-  },
-  statusBadgeText: {
-    fontSize: 12,
-    fontWeight: '600',
-    color: '#333',
+    color: colors.ink900,
   },
   rowService: {
-    fontSize: 15,
+    fontSize: typography.body.fontSize,
     fontWeight: '600',
-    marginTop: 4,
+    color: colors.ink900,
+    marginTop: spacing.xs,
   },
   rowCustomer: {
-    fontSize: 13,
-    color: '#555',
+    fontSize: typography.caption.fontSize + 1,
+    color: colors.ink600,
   },
   rowMemo: {
-    fontSize: 12,
-    color: '#888',
+    fontSize: typography.caption.fontSize,
+    color: colors.ink400,
     marginTop: 2,
   },
   rowActions: {
     flexDirection: 'row',
-    gap: 8,
-    marginTop: 10,
+    gap: spacing.sm,
+    marginTop: spacing.sm + 2,
   },
   rowActionButton: {
     borderWidth: 1,
-    borderColor: '#1a1a1a',
-    borderRadius: 8,
-    paddingHorizontal: 14,
-    paddingVertical: 6,
+    borderColor: colors.ink900,
+    borderRadius: radius.md,
+    paddingHorizontal: spacing.lg - 2,
+    paddingVertical: spacing.sm - 2,
+    minHeight: 44,
+    justifyContent: 'center',
   },
-  rowActionButtonDanger: {
-    borderColor: '#d32f2f',
+  rowActionButtonCancel: {
+    borderColor: colors.ink400,
   },
   rowActionText: {
-    fontSize: 13,
+    fontSize: typography.caption.fontSize + 1,
     fontWeight: '600',
-    color: '#1a1a1a',
+    color: colors.ink900,
   },
-  rowActionTextDanger: {
-    color: '#d32f2f',
+  rowActionTextCancel: {
+    color: colors.ink400,
   },
   addButton: {
-    marginHorizontal: 24,
-    marginBottom: 12,
-    backgroundColor: '#1a1a1a',
-    borderRadius: 8,
-    paddingVertical: 14,
+    marginHorizontal: spacing.xxl - 4,
+    marginBottom: spacing.md,
+    backgroundColor: colors.ink900,
+    borderRadius: radius.lg,
+    paddingVertical: spacing.md + 2,
     alignItems: 'center',
+    minHeight: 44,
+    justifyContent: 'center',
   },
   addButtonText: {
-    color: '#fff',
-    fontSize: 15,
-    fontWeight: '600',
+    color: colors.surface,
+    fontSize: typography.label.fontSize + 1,
+    fontWeight: typography.label.fontWeight,
   },
   form: {
     maxHeight: 420,
     borderTopWidth: 1,
-    borderTopColor: '#eee',
+    borderTopColor: colors.border,
   },
   formContent: {
-    padding: 24,
-    gap: 4,
+    padding: spacing.xxl - 4,
+    gap: spacing.xs,
+    backgroundColor: colors.bg,
   },
   label: {
-    fontSize: 13,
-    fontWeight: '600',
-    color: '#333',
-    marginTop: 12,
-    marginBottom: 6,
+    fontSize: typography.label.fontSize,
+    fontWeight: typography.label.fontWeight,
+    color: colors.ink900,
+    marginTop: spacing.md,
+    marginBottom: spacing.sm - 2,
   },
   input: {
     borderWidth: 1,
-    borderColor: '#ccc',
-    borderRadius: 8,
-    paddingHorizontal: 12,
-    paddingVertical: 10,
-    fontSize: 15,
+    borderColor: colors.border,
+    borderRadius: radius.md,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.sm + 2,
+    fontSize: typography.body.fontSize,
+    color: colors.ink900,
+    backgroundColor: colors.surface,
   },
   multilineInput: {
     minHeight: 70,
     textAlignVertical: 'top',
   },
   memoNotice: {
-    fontSize: 11,
-    color: '#d32f2f',
-    marginBottom: 4,
+    fontSize: typography.micro.fontSize,
+    color: colors.accent,
+    marginBottom: spacing.xs,
   },
   chipRow: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    gap: 8,
+    gap: spacing.sm,
   },
   chip: {
     borderWidth: 1,
-    borderColor: '#ccc',
-    borderRadius: 20,
-    paddingHorizontal: 14,
-    paddingVertical: 8,
+    borderColor: colors.border,
+    borderRadius: radius.pill,
+    paddingHorizontal: spacing.lg - 2,
+    paddingVertical: spacing.sm,
+    backgroundColor: colors.surface,
   },
   chipSelected: {
-    backgroundColor: '#1a1a1a',
-    borderColor: '#1a1a1a',
+    backgroundColor: colors.ink900,
+    borderColor: colors.ink900,
   },
   chipText: {
-    fontSize: 13,
-    color: '#333',
+    fontSize: typography.caption.fontSize + 1,
+    color: colors.ink600,
   },
   chipTextSelected: {
-    color: '#fff',
+    color: colors.surface,
   },
   errorText: {
-    color: '#d32f2f',
-    fontSize: 13,
-    marginTop: 16,
-    marginHorizontal: 24,
+    color: colors.danger,
+    fontSize: typography.caption.fontSize + 1,
+    marginTop: spacing.lg,
+    marginHorizontal: spacing.xxl - 4,
   },
   submitButton: {
-    marginTop: 20,
-    backgroundColor: '#1a1a1a',
-    borderRadius: 8,
-    paddingVertical: 14,
+    marginTop: spacing.xl,
+    backgroundColor: colors.ink900,
+    borderRadius: radius.lg,
+    paddingVertical: spacing.md + 2,
     alignItems: 'center',
+    minHeight: 44,
+    justifyContent: 'center',
   },
   submitButtonDisabled: {
-    opacity: 0.6,
+    backgroundColor: colors.border,
   },
   submitButtonText: {
-    color: '#fff',
-    fontSize: 15,
-    fontWeight: '600',
+    color: colors.surface,
+    fontSize: typography.label.fontSize + 1,
+    fontWeight: typography.label.fontWeight,
   },
 });

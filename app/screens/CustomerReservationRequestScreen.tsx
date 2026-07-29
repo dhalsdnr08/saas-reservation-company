@@ -10,10 +10,14 @@ import {
   TextInput,
   View,
 } from 'react-native';
+import ConsentCheckbox from '../components/ConsentCheckbox';
 import { formatDateKeyLabel, shiftDateKey, todayDateKey } from '../lib/date';
 import { buildTimeSlotOptions } from '../lib/reservationSlots';
 import { useCustomerReservationRequestStore } from '../store/useCustomerReservationRequestStore';
 import { DURATION_OPTIONS } from '../types/reservation';
+import { colors } from '../theme/colors';
+import { spacing, radius } from '../theme/spacing';
+import { typography } from '../theme/typography';
 
 const SHOP_CATEGORY_LABEL: Record<string, string> = {
   golf_lesson: '골프레슨',
@@ -273,16 +277,12 @@ export default function CustomerReservationRequestScreen({
               testID="customer-memo-input"
             />
 
-            <Pressable
-              style={styles.consentRow}
-              onPress={() => setAgreedToPrivacy(!agreedToPrivacy)}
+            <ConsentCheckbox
+              checked={agreedToPrivacy}
+              onToggle={() => setAgreedToPrivacy(!agreedToPrivacy)}
+              label={PRIVACY_CONSENT_TEXT}
               testID="privacy-consent-checkbox"
-            >
-              <View style={[styles.checkbox, agreedToPrivacy && styles.checkboxChecked]}>
-                {agreedToPrivacy ? <Text style={styles.checkboxMark}>✓</Text> : null}
-              </View>
-              <Text style={styles.consentText}>{PRIVACY_CONSENT_TEXT}</Text>
-            </Pressable>
+            />
 
             {submitErrorMessage ? (
               <Text style={styles.errorText} testID="submit-error">
@@ -305,7 +305,7 @@ export default function CustomerReservationRequestScreen({
                 testID="submit-request-button"
               >
                 {submitStatus === 'submitting' ? (
-                  <ActivityIndicator color="#fff" />
+                  <ActivityIndicator color={colors.surface} />
                 ) : (
                   <Text style={styles.primaryButtonText}>예약 신청하기</Text>
                 )}
@@ -364,73 +364,79 @@ function StepIndicator({ step }: { step: number }) {
 const styles = StyleSheet.create({
   flex: {
     flex: 1,
+    backgroundColor: colors.bg,
   },
   centered: {
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
-    padding: 24,
-    gap: 12,
+    padding: spacing.xxl - 4,
+    gap: spacing.md,
+    backgroundColor: colors.bg,
   },
   container: {
-    padding: 24,
+    padding: spacing.xxl - 4,
     paddingTop: 64,
-    gap: 4,
+    gap: spacing.xs,
+    backgroundColor: colors.bg,
   },
   stepIndicator: {
     flexDirection: 'row',
-    gap: 6,
-    marginBottom: 16,
+    gap: spacing.sm - 2,
+    marginBottom: spacing.lg,
   },
   stepDot: {
     width: 6,
     height: 6,
     borderRadius: 3,
     borderWidth: 1,
-    borderColor: '#ccc',
+    borderColor: colors.border,
   },
   stepDotDone: {
-    backgroundColor: '#1a1a1a',
-    borderColor: '#1a1a1a',
+    backgroundColor: colors.ink900,
+    borderColor: colors.ink900,
   },
   stepDotCurrent: {
     width: 8,
     height: 8,
     borderRadius: 4,
-    backgroundColor: '#FF8A3D',
-    borderColor: '#FF8A3D',
+    backgroundColor: colors.accent,
+    borderColor: colors.accent,
   },
   shopName: {
-    fontSize: 20,
-    fontWeight: '700',
+    fontSize: typography.title.fontSize + 1,
+    fontWeight: typography.title.fontWeight,
+    color: colors.ink900,
   },
   shopCategory: {
-    fontSize: 13,
-    color: '#666',
-    marginBottom: 16,
+    fontSize: typography.caption.fontSize + 1,
+    color: colors.ink600,
+    marginBottom: spacing.lg,
   },
   stepBody: {
-    gap: 4,
+    gap: spacing.xs,
   },
   label: {
-    fontSize: 13,
-    fontWeight: '600',
-    color: '#333',
-    marginTop: 12,
-    marginBottom: 6,
+    fontSize: typography.label.fontSize,
+    fontWeight: typography.label.fontWeight,
+    color: colors.ink900,
+    marginTop: spacing.md,
+    marginBottom: spacing.sm - 2,
   },
   caption: {
-    fontSize: 12,
-    color: '#888',
-    marginBottom: 8,
+    fontSize: typography.caption.fontSize,
+    color: colors.ink400,
+    marginBottom: spacing.sm,
   },
   input: {
     borderWidth: 1,
-    borderColor: '#ccc',
-    borderRadius: 8,
-    paddingHorizontal: 12,
-    paddingVertical: 10,
-    fontSize: 15,
+    borderColor: colors.border,
+    borderRadius: radius.md,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.sm + 2,
+    fontSize: typography.body.fontSize,
+    color: colors.ink900,
+    backgroundColor: colors.surface,
   },
   multilineInput: {
     minHeight: 70,
@@ -439,213 +445,194 @@ const styles = StyleSheet.create({
   chipRow: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    gap: 8,
+    gap: spacing.sm,
   },
   chip: {
     borderWidth: 1,
-    borderColor: '#ccc',
-    borderRadius: 20,
-    paddingHorizontal: 14,
-    paddingVertical: 8,
+    borderColor: colors.border,
+    borderRadius: radius.pill,
+    paddingHorizontal: spacing.lg - 2,
+    paddingVertical: spacing.sm,
+    backgroundColor: colors.surface,
   },
   chipSelected: {
-    backgroundColor: '#FF8A3D',
-    borderColor: '#FF8A3D',
+    backgroundColor: colors.accent,
+    borderColor: colors.accent,
   },
   chipText: {
-    fontSize: 13,
-    color: '#333',
+    fontSize: typography.caption.fontSize + 1,
+    color: colors.ink600,
   },
   chipTextSelected: {
-    color: '#fff',
+    color: colors.surface,
   },
   dateStrip: {
     flexGrow: 0,
-    marginBottom: 8,
+    marginBottom: spacing.sm,
   },
   dateChip: {
     borderWidth: 1,
-    borderColor: '#ccc',
-    borderRadius: 12,
-    paddingHorizontal: 14,
-    paddingVertical: 10,
-    marginRight: 8,
+    borderColor: colors.border,
+    borderRadius: radius.pill,
+    paddingHorizontal: spacing.lg - 2,
+    paddingVertical: spacing.sm + 2,
+    marginRight: spacing.sm,
+    backgroundColor: colors.surface,
   },
   dateChipSelected: {
-    backgroundColor: '#1a1a1a',
-    borderColor: '#1a1a1a',
+    backgroundColor: colors.ink900,
+    borderColor: colors.ink900,
   },
   dateChipText: {
-    fontSize: 13,
-    color: '#333',
+    fontSize: typography.caption.fontSize + 1,
+    color: colors.ink600,
   },
   dateChipTextSelected: {
-    color: '#fff',
+    color: colors.surface,
   },
   slotsLoading: {
-    marginVertical: 16,
+    marginVertical: spacing.lg,
   },
   slotGrid: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    gap: 8,
-    marginBottom: 8,
+    gap: spacing.sm,
+    marginBottom: spacing.sm,
   },
   slot: {
     width: '22%',
     borderWidth: 1,
-    borderColor: '#ccc',
-    borderRadius: 8,
-    paddingVertical: 12,
+    borderColor: colors.border,
+    borderRadius: radius.md,
+    paddingVertical: spacing.md,
     alignItems: 'center',
+    backgroundColor: colors.surface,
   },
   slotDisabled: {
-    backgroundColor: '#f1f1f1',
-    borderColor: '#f1f1f1',
+    backgroundColor: colors.neutralSurface,
+    borderColor: colors.neutralSurface,
   },
   slotSelected: {
-    backgroundColor: '#FF8A3D',
-    borderColor: '#FF8A3D',
+    backgroundColor: colors.accent,
+    borderColor: colors.accent,
   },
   slotText: {
-    fontSize: 13,
-    color: '#333',
+    fontSize: typography.caption.fontSize + 1,
+    color: colors.ink600,
   },
   slotTextDisabled: {
-    color: '#aaa',
+    color: colors.ink400,
     textDecorationLine: 'line-through',
   },
   slotTextSelected: {
-    color: '#fff',
+    color: colors.surface,
     fontWeight: '700',
   },
   stepActions: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 12,
-    marginTop: 20,
+    gap: spacing.md,
+    marginTop: spacing.xl,
   },
   textButton: {
-    paddingVertical: 14,
-    paddingHorizontal: 4,
+    paddingVertical: spacing.md + 2,
+    paddingHorizontal: spacing.xs,
+    minHeight: 44,
+    justifyContent: 'center',
   },
   textButtonLabel: {
-    fontSize: 14,
+    fontSize: typography.body.fontSize - 1,
     fontWeight: '600',
-    color: '#666',
+    color: colors.ink600,
   },
   primaryButton: {
-    marginTop: 20,
-    backgroundColor: '#FF8A3D',
-    borderRadius: 8,
-    paddingVertical: 14,
+    marginTop: spacing.xl,
+    backgroundColor: colors.accent,
+    borderRadius: radius.lg,
+    paddingVertical: spacing.md + 2,
     alignItems: 'center',
+    minHeight: 44,
+    justifyContent: 'center',
   },
   primaryButtonGrow: {
     flex: 1,
     marginTop: 0,
   },
   primaryButtonDisabled: {
-    opacity: 0.5,
+    backgroundColor: colors.border,
   },
   primaryButtonText: {
-    color: '#fff',
-    fontSize: 15,
-    fontWeight: '600',
+    color: colors.surface,
+    fontSize: typography.label.fontSize + 1,
+    fontWeight: typography.label.fontWeight,
   },
   secondaryButton: {
-    marginTop: 8,
-    borderWidth: 1,
-    borderColor: '#1a1a1a',
-    borderRadius: 8,
-    paddingHorizontal: 16,
-    paddingVertical: 10,
+    marginTop: spacing.sm,
+    borderWidth: 1.5,
+    borderColor: colors.accent,
+    borderRadius: radius.lg,
+    paddingHorizontal: spacing.lg,
+    paddingVertical: spacing.sm + 2,
     alignSelf: 'flex-start',
+    minHeight: 44,
+    justifyContent: 'center',
   },
   secondaryButtonText: {
-    fontSize: 14,
+    fontSize: typography.body.fontSize - 1,
     fontWeight: '600',
+    color: colors.accent,
   },
   summaryCard: {
     borderWidth: 1,
-    borderColor: '#e0e0e0',
-    borderRadius: 12,
-    padding: 14,
-    gap: 4,
-    marginBottom: 12,
+    borderColor: colors.border,
+    borderRadius: radius.lg,
+    padding: spacing.lg - 2,
+    gap: spacing.xs,
+    marginBottom: spacing.md,
+    backgroundColor: colors.surface,
   },
   summaryText: {
-    fontSize: 14,
-    color: '#333',
+    fontSize: typography.body.fontSize - 1,
+    color: colors.ink900,
   },
   summaryEditText: {
-    fontSize: 12,
-    color: '#FF8A3D',
+    fontSize: typography.caption.fontSize,
+    color: colors.accent,
     fontWeight: '600',
-    marginTop: 4,
+    marginTop: spacing.xs,
   },
   errorText: {
-    color: '#d32f2f',
-    fontSize: 13,
-    marginTop: 12,
-  },
-  consentRow: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    gap: 10,
-    marginTop: 16,
-  },
-  checkbox: {
-    width: 20,
-    height: 20,
-    borderRadius: 4,
-    borderWidth: 1,
-    borderColor: '#999',
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginTop: 1,
-  },
-  checkboxChecked: {
-    backgroundColor: '#FF8A3D',
-    borderColor: '#FF8A3D',
-  },
-  checkboxMark: {
-    color: '#fff',
-    fontSize: 13,
-    fontWeight: '700',
-  },
-  consentText: {
-    flex: 1,
-    fontSize: 12,
-    color: '#555',
-    lineHeight: 18,
+    color: colors.danger,
+    fontSize: typography.caption.fontSize + 1,
+    marginTop: spacing.md,
   },
   successCircle: {
     width: 56,
     height: 56,
     borderRadius: 28,
-    backgroundColor: '#d4edda',
+    backgroundColor: colors.successTint,
     alignItems: 'center',
     justifyContent: 'center',
     alignSelf: 'center',
-    marginTop: 12,
+    marginTop: spacing.md,
   },
   successCheck: {
-    fontSize: 24,
-    color: '#2e7d32',
+    fontSize: typography.title.fontSize + 5,
+    color: colors.success,
     fontWeight: '700',
   },
   successTitle: {
-    fontSize: 18,
-    fontWeight: '700',
+    fontSize: typography.title.fontSize - 1,
+    fontWeight: typography.title.fontWeight,
+    color: colors.ink900,
     textAlign: 'center',
-    marginTop: 12,
+    marginTop: spacing.md,
   },
   successSubtitle: {
-    fontSize: 13,
-    color: '#666',
+    fontSize: typography.caption.fontSize + 1,
+    color: colors.ink600,
     textAlign: 'center',
-    marginTop: 6,
-    marginBottom: 16,
+    marginTop: spacing.sm - 2,
+    marginBottom: spacing.lg,
   },
 });
