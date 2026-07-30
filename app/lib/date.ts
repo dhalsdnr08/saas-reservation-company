@@ -43,3 +43,12 @@ export function formatTime(iso: string): string {
 export function formatTimeRange(startIso: string, endIso: string): string {
   return `${formatTime(startIso)} - ${formatTime(endIso)}`;
 }
+
+export function formatDateTimeShort(iso: string): string {
+  const date = new Date(iso);
+  return `${date.getMonth() + 1}/${date.getDate()} ${pad2(date.getHours())}:${pad2(date.getMinutes())}`;
+}
+
+export function formatDateTimeRangeShort(startIso: string, endIso: string): string {
+  return `${formatDateTimeShort(startIso)} - ${formatTime(endIso)}`;
+}

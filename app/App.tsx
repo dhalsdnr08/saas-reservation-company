@@ -3,17 +3,30 @@ import { ActivityIndicator, Linking, Pressable, StyleSheet, Text, View } from 'r
 import { StatusBar } from 'expo-status-bar';
 import { extractShopIdFromUrl, extractStaffInviteCodeFromUrl } from './lib/route';
 import CustomerReservationRequestScreen from './screens/CustomerReservationRequestScreen';
+import NotificationInboxScreen from './screens/NotificationInboxScreen';
 import ReservationCalendarScreen from './screens/ReservationCalendarScreen';
 import ShopOnboardingScreen from './screens/ShopOnboardingScreen';
 import StaffInviteAcceptScreen from './screens/StaffInviteAcceptScreen';
 import StaffManagementScreen from './screens/StaffManagementScreen';
 import { useCurrentShopStore } from './store/useCurrentShopStore';
+import { useNotificationInboxStore } from './store/useNotificationInboxStore';
 
-type OwnerView = 'calendar' | 'staff';
+type MainView = 'calendar' | 'staff' | 'notifications';
 
 export default function App() {
   const { status, shop, role, staffId, errorMessage, loadCurrentShop, setShop } = useCurrentShopStore();
-  const [ownerView, setOwnerView] = useState<OwnerView>('calendar');
+  const { startPolling, stopPolling } = useNotificationInboxStore();
+  const [mainView, setMainView] = useState<MainView>('calendar');
+
+  // 알림 큐 소비(폴링)는 어떤 서브 화면을 보고 있는지와 무관하게 샵이 확정되는 즉시 시작해서,
+  // 오너/직원이 캘린더에 있든 알림함에 있든 백그라운드에서 계속 큐를 소비한다(동기 발송 없이).
+  useEffect(() => {
+    if (shop) {
+      startPolling(shop.id);
+    }
+    return () => stopPolling();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [shop?.id]);
 
   // 고객용 예약 신청 링크(?shop_id=... 또는 /reserve/{shop_id})나 직원 초대 링크(?staff_invite=...)로
   // 들어온 경우 운영자 온보딩/캘린더 대신 각각의 전용 화면을 바로 보여준다.
@@ -85,15 +98,18 @@ export default function App() {
     );
   } else if (!shop) {
     content = <ShopOnboardingScreen onShopCreated={setShop} />;
-  } else if (role === 'owner' && ownerView === 'staff') {
-    content = <StaffManagementScreen shop={shop} onBack={() => setOwnerView('calendar')} />;
+  } else if (role === 'owner' && mainView === 'staff') {
+    content = <StaffManagementScreen shop={shop} onBack={() => setMainView('calendar')} />;
+  } else if (mainView === 'notifications') {
+    content = <NotificationInboxScreen shop={shop} onBack={() => setMainView('calendar')} />;
   } else {
     content = (
       <ReservationCalendarScreen
         shop={shop}
         role={role ?? 'owner'}
         staffId={staffId}
-        onManageStaff={role === 'owner' ? () => setOwnerView('staff') : undefined}
+        onManageStaff={role === 'owner' ? () => setMainView('staff') : undefined}
+        onOpenNotifications={() => setMainView('notifications')}
       />
     );
   }
