@@ -14,3 +14,5 @@
 - [2026-07-28] [운영] 완료 - 일일 보고서 작성, 다음 기능 제안 완료 (관련 파일: outbox/daily-report-2026-07-28.md, topic/next-feature-suggestion.md)
 - [2026-07-29] [운영] 이상 상황 - 법무 검토 요청이 3일째(inbox/legal-request-2026-07-27.md, -28.md, -29.md) 누적 미회신 상태이며, 백로그 1~3번 마이그레이션(0001~0003)의 실제 Supabase 적용·RLS/트리거/exclude 제약 검증도 3일째 미해소입니다. Slack 커넥터 미연결로 요약 전송 생략함.
 - [2026-07-29] [운영] 완료 - 일일 보고서 작성, 다음 기능 제안 완료 (관련 파일: outbox/daily-report-2026-07-29.md, topic/next-feature-suggestion.md)
+- [2026-07-30] [운영] 이상 상황 - `inbox/legal-request-2026-07-29.md`(직원 초대 개인정보, 07-29 배치 회신 이후 신규 작성분)가 오늘까지 미회신입니다. Supabase 실 DB 검증 부채도 마이그레이션 0001~0006 전체로 확대되며 4일째 미해소입니다. Slack 커넥터 미연결로 요약 전송 생략함.
+- [2026-07-30] [운영] 완료 - 일일 보고서 작성, 다음 기능 제안 완료 (관련 파일: outbox/daily-report-2026-07-30.md, topic/next-feature-suggestion.md)
