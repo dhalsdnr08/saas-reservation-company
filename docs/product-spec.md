@@ -32,7 +32,7 @@
 ## 디자인 시스템
 `docs/design-system.md`에 컬러/타이포/스페이싱/공통 컴포넌트 토큰이 정의되어 있다. 새 화면을 만들 때는 반드시 이 토큰(`app/theme/colors.ts`, `typography.ts`, `spacing.ts`)을 사용하고 하드코딩된 스타일 값을 쓰지 않는다.
 
-## 백로그 (초안 — 실제 우선순위는 topic/feature.md와 status.md 흐름에 따라 조정)
+## 백로그 (초안 — 실제 우선순위는 topic/feature.md와 docs/status/ 흐름에 따라 조정)
 1. 샵 등록/온보딩 플로우 — (완료)
 2. 예약 캘린더 (오너/직원 공용 — 팀 전체 스케줄 뷰) — (완료)
 3. 고객용 예약 신청 화면 — (완료)
