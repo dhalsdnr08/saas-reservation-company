@@ -1,0 +1,136 @@
+import { useEffect } from 'react';
+import { FlatList, StyleSheet, Text, View, Pressable } from 'react-native';
+import StatusBadge from '../components/StatusBadge';
+import { formatDateTimeShort } from '../lib/date';
+import { NOTIFICATION_EVENT_LABEL, NOTIFICATION_EVENT_TONE } from '../lib/notificationMessage';
+import { useNotificationInboxStore } from '../store/useNotificationInboxStore';
+import { NotificationInboxItem } from '../types/notification';
+import { Shop } from '../types/shop';
+import { colors } from '../theme/colors';
+import { spacing, radius } from '../theme/spacing';
+import { typography } from '../theme/typography';
+
+interface NotificationInboxScreenProps {
+  shop: Shop;
+  onBack: () => void;
+}
+
+export default function NotificationInboxScreen({ shop, onBack }: NotificationInboxScreenProps) {
+  const { items, pollErrorMessage, markAllRead } = useNotificationInboxStore();
+
+  // 이 화면을 열람하는 것 자체가 "확인함" 처리다. 인앱 알림함은 서버에 읽음 상태를 저장하지 않는
+  // 로컬 상태이므로(알려진 범위 밖: 기기별로 안 읽음 배지가 따로 관리됨), 화면 진입 시 배지만 초기화한다.
+  useEffect(() => {
+    markAllRead();
+  }, [markAllRead]);
+
+  return (
+    <View style={styles.flex}>
+      <View style={styles.header}>
+        <Pressable onPress={onBack} testID="notification-inbox-back" hitSlop={12}>
+          <Text style={styles.backButtonText}>‹ 예약 캘린더</Text>
+        </Pressable>
+        <Text style={styles.headerTitle}>알림</Text>
+        <Text style={styles.shopName}>{shop.name}</Text>
+      </View>
+
+      {pollErrorMessage ? (
+        <Text style={styles.errorText} testID="notification-poll-error">
+          {pollErrorMessage}
+        </Text>
+      ) : null}
+
+      {items.length === 0 ? (
+        <Text style={styles.emptyText} testID="notification-inbox-empty">
+          아직 알림이 없습니다.
+        </Text>
+      ) : (
+        <FlatList
+          testID="notification-inbox-list"
+          data={items}
+          keyExtractor={(item) => item.id}
+          contentContainerStyle={styles.listContent}
+          renderItem={({ item }) => <NotificationRow item={item} />}
+        />
+      )}
+    </View>
+  );
+}
+
+function NotificationRow({ item }: { item: NotificationInboxItem }) {
+  return (
+    <View style={styles.row} testID={`notification-row-${item.id}`}>
+      <View style={styles.rowHeader}>
+        <StatusBadge status={NOTIFICATION_EVENT_TONE[item.eventType]} label={NOTIFICATION_EVENT_LABEL[item.eventType]} />
+        <Text style={styles.rowTime}>{formatDateTimeShort(item.createdAt)}</Text>
+      </View>
+      <Text style={styles.rowMessage}>{item.message}</Text>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  flex: {
+    flex: 1,
+    backgroundColor: colors.bg,
+  },
+  header: {
+    paddingTop: 64,
+    paddingHorizontal: spacing.xxl - 4,
+    paddingBottom: spacing.md,
+    gap: spacing.xs,
+  },
+  backButtonText: {
+    fontSize: typography.caption.fontSize + 1,
+    color: colors.ink600,
+  },
+  headerTitle: {
+    fontSize: typography.display.fontSize,
+    fontWeight: typography.display.fontWeight,
+    letterSpacing: typography.display.letterSpacing,
+    color: colors.ink900,
+  },
+  shopName: {
+    fontSize: typography.body.fontSize,
+    color: colors.ink600,
+  },
+  emptyText: {
+    textAlign: 'center',
+    marginTop: spacing.xxl + 4,
+    color: colors.ink600,
+    fontSize: typography.body.fontSize,
+  },
+  errorText: {
+    color: colors.danger,
+    fontSize: typography.caption.fontSize + 1,
+    marginHorizontal: spacing.xxl - 4,
+    marginBottom: spacing.md,
+  },
+  listContent: {
+    paddingHorizontal: spacing.xxl - 4,
+    paddingBottom: spacing.lg,
+    gap: spacing.md,
+  },
+  row: {
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: radius.lg,
+    padding: spacing.lg - 2,
+    marginBottom: spacing.md,
+    gap: spacing.xs,
+    backgroundColor: colors.surface,
+  },
+  rowHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  rowTime: {
+    fontSize: typography.caption.fontSize,
+    color: colors.ink400,
+  },
+  rowMessage: {
+    fontSize: typography.body.fontSize,
+    color: colors.ink900,
+  },
+});

@@ -13,6 +13,7 @@ import {
 } from 'react-native';
 import StatusBadge from '../components/StatusBadge';
 import { formatDateKeyLabel, formatTimeRange } from '../lib/date';
+import { useNotificationInboxStore } from '../store/useNotificationInboxStore';
 import { useReservationCalendarStore } from '../store/useReservationCalendarStore';
 import { DURATION_OPTIONS, Reservation, ReservationStatus } from '../types/reservation';
 import { Shop } from '../types/shop';
@@ -34,6 +35,7 @@ interface ReservationCalendarScreenProps {
   role: ShopRole;
   staffId: string | null;
   onManageStaff?: () => void;
+  onOpenNotifications?: () => void;
 }
 
 export default function ReservationCalendarScreen({
@@ -41,7 +43,9 @@ export default function ReservationCalendarScreen({
   role,
   staffId,
   onManageStaff,
+  onOpenNotifications,
 }: ReservationCalendarScreenProps) {
+  const unreadNotificationCount = useNotificationInboxStore((state) => state.unreadCount);
   const {
     selectedDate,
     reservations,
@@ -90,11 +94,29 @@ export default function ReservationCalendarScreen({
             <Text style={styles.shopName}>{shop.name}</Text>
             <Text style={styles.headerTitle}>예약 캘린더</Text>
           </View>
-          {onManageStaff ? (
-            <Pressable style={styles.manageStaffButton} onPress={onManageStaff} testID="manage-staff-button">
-              <Text style={styles.manageStaffButtonText}>직원 관리</Text>
-            </Pressable>
-          ) : null}
+          <View style={styles.headerActions}>
+            {onOpenNotifications ? (
+              <Pressable
+                style={styles.manageStaffButton}
+                onPress={onOpenNotifications}
+                testID="open-notifications-button"
+              >
+                <Text style={styles.manageStaffButtonText}>알림</Text>
+                {unreadNotificationCount > 0 ? (
+                  <View style={styles.unreadBadge} testID="notification-unread-badge">
+                    <Text style={styles.unreadBadgeText}>
+                      {unreadNotificationCount > 9 ? '9+' : unreadNotificationCount}
+                    </Text>
+                  </View>
+                ) : null}
+              </Pressable>
+            ) : null}
+            {onManageStaff ? (
+              <Pressable style={styles.manageStaffButton} onPress={onManageStaff} testID="manage-staff-button">
+                <Text style={styles.manageStaffButtonText}>직원 관리</Text>
+              </Pressable>
+            ) : null}
+          </View>
         </View>
       </View>
 
@@ -361,7 +383,14 @@ const styles = StyleSheet.create({
     letterSpacing: typography.display.letterSpacing,
     color: colors.ink900,
   },
+  headerActions: {
+    flexDirection: 'row',
+    gap: spacing.sm,
+  },
   manageStaffButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.xs,
     borderWidth: 1,
     borderColor: colors.border,
     borderRadius: radius.md,
@@ -374,6 +403,20 @@ const styles = StyleSheet.create({
     fontSize: typography.caption.fontSize + 1,
     fontWeight: '600',
     color: colors.ink900,
+  },
+  unreadBadge: {
+    minWidth: 18,
+    height: 18,
+    borderRadius: radius.pill,
+    backgroundColor: colors.accent,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: 4,
+  },
+  unreadBadgeText: {
+    fontSize: typography.micro.fontSize,
+    fontWeight: '700',
+    color: colors.surface,
   },
   dateNav: {
     flexDirection: 'row',
