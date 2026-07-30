@@ -5,13 +5,14 @@ import { extractShopIdFromUrl, extractStaffInviteCodeFromUrl } from './lib/route
 import CustomerReservationRequestScreen from './screens/CustomerReservationRequestScreen';
 import NotificationInboxScreen from './screens/NotificationInboxScreen';
 import ReservationCalendarScreen from './screens/ReservationCalendarScreen';
+import ServiceCatalogScreen from './screens/ServiceCatalogScreen';
 import ShopOnboardingScreen from './screens/ShopOnboardingScreen';
 import StaffInviteAcceptScreen from './screens/StaffInviteAcceptScreen';
 import StaffManagementScreen from './screens/StaffManagementScreen';
 import { useCurrentShopStore } from './store/useCurrentShopStore';
 import { useNotificationInboxStore } from './store/useNotificationInboxStore';
 
-type MainView = 'calendar' | 'staff' | 'notifications';
+type MainView = 'calendar' | 'staff' | 'services' | 'notifications';
 
 export default function App() {
   const { status, shop, role, staffId, errorMessage, loadCurrentShop, setShop } = useCurrentShopStore();
@@ -100,6 +101,8 @@ export default function App() {
     content = <ShopOnboardingScreen onShopCreated={setShop} />;
   } else if (role === 'owner' && mainView === 'staff') {
     content = <StaffManagementScreen shop={shop} onBack={() => setMainView('calendar')} />;
+  } else if (role === 'owner' && mainView === 'services') {
+    content = <ServiceCatalogScreen shop={shop} onBack={() => setMainView('calendar')} />;
   } else if (mainView === 'notifications') {
     content = <NotificationInboxScreen shop={shop} onBack={() => setMainView('calendar')} />;
   } else {
@@ -109,6 +112,7 @@ export default function App() {
         role={role ?? 'owner'}
         staffId={staffId}
         onManageStaff={role === 'owner' ? () => setMainView('staff') : undefined}
+        onManageServices={role === 'owner' ? () => setMainView('services') : undefined}
         onOpenNotifications={() => setMainView('notifications')}
       />
     );

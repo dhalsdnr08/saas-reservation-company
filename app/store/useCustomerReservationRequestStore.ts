@@ -1,10 +1,12 @@
 import { create } from 'zustand';
 import { combineDateAndTime, shiftDateKey, todayDateKey } from '../lib/date';
 import { supabase } from '../lib/supabase';
-import { DURATION_OPTIONS, ReservationSlot } from '../types/reservation';
+import { ReservationSlot } from '../types/reservation';
+import { PublicService } from '../types/service';
 import { Shop } from '../types/shop';
 
 type ShopProfileStatus = 'idle' | 'loading' | 'ready' | 'error';
+type ServicesStatus = 'idle' | 'loading' | 'ready' | 'error';
 type SlotsStatus = 'idle' | 'loading' | 'ready' | 'error';
 type SubmitStatus = 'idle' | 'submitting' | 'success' | 'error';
 
@@ -19,8 +21,10 @@ interface CustomerReservationRequestState {
   shopProfile: Shop | null;
   shopProfileError: string | null;
 
-  serviceName: string;
-  durationMinutes: number;
+  serviceOptions: PublicService[];
+  servicesStatus: ServicesStatus;
+  servicesError: string | null;
+  selectedServiceId: string | null;
 
   selectedDate: string;
   slots: ReservationSlot[];
@@ -37,8 +41,8 @@ interface CustomerReservationRequestState {
   submitErrorMessage: string | null;
 
   loadShopProfile: (shopId: string) => Promise<void>;
-  setServiceName: (value: string) => void;
-  setDurationMinutes: (value: number) => void;
+  fetchServiceOptions: (shopId: string) => Promise<void>;
+  selectService: (serviceId: string) => void;
   goToStep2: () => void;
   selectDate: (shopId: string, dateKey: string) => void;
   fetchSlots: (shopId: string) => Promise<void>;
@@ -58,8 +62,10 @@ const initialState = {
   shopProfile: null as Shop | null,
   shopProfileError: null as string | null,
 
-  serviceName: '',
-  durationMinutes: DURATION_OPTIONS[0].minutes,
+  serviceOptions: [] as PublicService[],
+  servicesStatus: 'idle' as ServicesStatus,
+  servicesError: null as string | null,
+  selectedServiceId: null as string | null,
 
   selectedDate: todayDateKey(),
   slots: [] as ReservationSlot[],
@@ -103,12 +109,29 @@ export const useCustomerReservationRequestStore = create<CustomerReservationRequ
       }
     },
 
-    setServiceName: (value) => set({ serviceName: value }),
-    setDurationMinutes: (value) => set({ durationMinutes: value, selectedTime: null }),
+    fetchServiceOptions: async (shopId) => {
+      set({ servicesStatus: 'loading', servicesError: null });
+
+      try {
+        const { data, error } = await supabase
+          .from('public_shop_services')
+          .select('id,shop_id,name,price,duration_minutes')
+          .eq('shop_id', shopId);
+
+        if (error) throw error;
+
+        set({ servicesStatus: 'ready', serviceOptions: data ?? [], servicesError: null });
+      } catch (err) {
+        const message = err instanceof Error ? err.message : '서비스 목록을 불러오지 못했습니다.';
+        set({ servicesStatus: 'error', servicesError: message });
+      }
+    },
+
+    selectService: (serviceId) => set({ selectedServiceId: serviceId, selectedTime: null }),
 
     goToStep2: () => {
-      const { serviceName } = get();
-      if (!serviceName.trim()) return;
+      const { selectedServiceId } = get();
+      if (!selectedServiceId) return;
       set({ step: 2 });
     },
 
@@ -158,8 +181,8 @@ export const useCustomerReservationRequestStore = create<CustomerReservationRequ
       const {
         customerName,
         customerPhone,
-        serviceName,
-        durationMinutes,
+        selectedServiceId,
+        serviceOptions,
         selectedDate,
         selectedTime,
         memo,
@@ -172,6 +195,11 @@ export const useCustomerReservationRequestStore = create<CustomerReservationRequ
       }
       if (!customerPhone.trim()) {
         set({ submitStatus: 'error', submitErrorMessage: '전화번호를 입력해주세요.' });
+        return;
+      }
+      const service = serviceOptions.find((item) => item.id === selectedServiceId);
+      if (!service) {
+        set({ submitStatus: 'error', submitErrorMessage: '서비스를 선택해주세요.' });
         return;
       }
       if (!selectedTime) {
@@ -187,14 +215,14 @@ export const useCustomerReservationRequestStore = create<CustomerReservationRequ
 
       try {
         const startAt = combineDateAndTime(selectedDate, selectedTime);
-        const endAt = new Date(startAt.getTime() + durationMinutes * 60 * 1000);
+        const endAt = new Date(startAt.getTime() + service.duration_minutes * 60 * 1000);
         const consentedAt = new Date().toISOString();
 
         const { error } = await supabase.from('reservations').insert({
           shop_id: shopId,
           customer_name: customerName.trim(),
           customer_phone: customerPhone.trim(),
-          service_name: serviceName.trim(),
+          service_name: service.name,
           start_at: startAt.toISOString(),
           end_at: endAt.toISOString(),
           status: 'pending',
@@ -231,6 +259,8 @@ export const useCustomerReservationRequestStore = create<CustomerReservationRequ
         selectedDate: todayDateKey(),
         shopProfileStatus: get().shopProfileStatus,
         shopProfile: get().shopProfile,
+        serviceOptions: get().serviceOptions,
+        servicesStatus: get().servicesStatus,
       }),
   })
 );

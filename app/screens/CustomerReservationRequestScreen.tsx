@@ -12,9 +12,9 @@ import {
 } from 'react-native';
 import ConsentCheckbox from '../components/ConsentCheckbox';
 import { formatDateKeyLabel, shiftDateKey, todayDateKey } from '../lib/date';
+import { formatPriceWon } from '../lib/format';
 import { buildTimeSlotOptions } from '../lib/reservationSlots';
 import { useCustomerReservationRequestStore } from '../store/useCustomerReservationRequestStore';
-import { DURATION_OPTIONS } from '../types/reservation';
 import { colors } from '../theme/colors';
 import { spacing, radius } from '../theme/spacing';
 import { typography } from '../theme/typography';
@@ -44,8 +44,10 @@ export default function CustomerReservationRequestScreen({
     shopProfileStatus,
     shopProfile,
     shopProfileError,
-    serviceName,
-    durationMinutes,
+    serviceOptions,
+    servicesStatus,
+    servicesError,
+    selectedServiceId,
     selectedDate,
     slots,
     slotsStatus,
@@ -58,8 +60,8 @@ export default function CustomerReservationRequestScreen({
     submitStatus,
     submitErrorMessage,
     loadShopProfile,
-    setServiceName,
-    setDurationMinutes,
+    fetchServiceOptions,
+    selectService,
     goToStep2,
     selectDate,
     fetchSlots,
@@ -74,6 +76,7 @@ export default function CustomerReservationRequestScreen({
 
   useEffect(() => {
     loadShopProfile(shopId);
+    fetchServiceOptions(shopId);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [shopId]);
 
@@ -83,6 +86,8 @@ export default function CustomerReservationRequestScreen({
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [step, shopId]);
+
+  const selectedService = serviceOptions.find((item) => item.id === selectedServiceId) ?? null;
 
   if (shopProfileStatus === 'loading' || shopProfileStatus === 'idle') {
     return (
@@ -100,7 +105,9 @@ export default function CustomerReservationRequestScreen({
     );
   }
 
-  const timeOptions = buildTimeSlotOptions(slots, selectedDate, durationMinutes);
+  const timeOptions = selectedService
+    ? buildTimeSlotOptions(slots, selectedDate, selectedService.duration_minutes)
+    : [];
 
   return (
     <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
@@ -113,35 +120,50 @@ export default function CustomerReservationRequestScreen({
         {step === 1 ? (
           <View style={styles.stepBody}>
             <Text style={styles.label}>어떤 서비스를 예약하실래요? *</Text>
-            <TextInput
-              style={styles.input}
-              placeholder="예) 개인레슨 1회"
-              value={serviceName}
-              onChangeText={setServiceName}
-              testID="service-name-input"
-            />
 
-            <Text style={styles.label}>소요 시간 *</Text>
-            <View style={styles.chipRow}>
-              {DURATION_OPTIONS.map((option) => {
-                const selected = durationMinutes === option.minutes;
-                return (
-                  <Pressable
-                    key={option.minutes}
-                    onPress={() => setDurationMinutes(option.minutes)}
-                    style={[styles.chip, selected && styles.chipSelected]}
-                    testID={`duration-chip-${option.minutes}`}
-                  >
-                    <Text style={[styles.chipText, selected && styles.chipTextSelected]}>{option.label}</Text>
-                  </Pressable>
-                );
-              })}
-            </View>
+            {servicesStatus === 'loading' ? (
+              <ActivityIndicator style={styles.slotsLoading} />
+            ) : servicesStatus === 'error' ? (
+              <View>
+                <Text style={styles.errorText} testID="services-error">
+                  {servicesError}
+                </Text>
+                <Pressable
+                  style={styles.secondaryButton}
+                  onPress={() => fetchServiceOptions(shopId)}
+                  testID="services-retry-button"
+                >
+                  <Text style={styles.secondaryButtonText}>다시 시도</Text>
+                </Pressable>
+              </View>
+            ) : serviceOptions.length === 0 ? (
+              <Text style={styles.caption} testID="services-empty">
+                아직 예약 가능한 서비스가 없어요. 잠시 후 다시 시도해주세요.
+              </Text>
+            ) : (
+              <View style={styles.chipRow}>
+                {serviceOptions.map((service) => {
+                  const selected = selectedServiceId === service.id;
+                  return (
+                    <Pressable
+                      key={service.id}
+                      onPress={() => selectService(service.id)}
+                      style={[styles.chip, selected && styles.chipSelected]}
+                      testID={`service-chip-${service.id}`}
+                    >
+                      <Text style={[styles.chipText, selected && styles.chipTextSelected]}>
+                        {service.name} · {service.duration_minutes}분 · {formatPriceWon(service.price)}
+                      </Text>
+                    </Pressable>
+                  );
+                })}
+              </View>
+            )}
 
             <Pressable
-              style={[styles.primaryButton, !serviceName.trim() && styles.primaryButtonDisabled]}
+              style={[styles.primaryButton, !selectedServiceId && styles.primaryButtonDisabled]}
               onPress={goToStep2}
-              disabled={!serviceName.trim()}
+              disabled={!selectedServiceId}
               testID="step1-next-button"
             >
               <Text style={styles.primaryButtonText}>다음</Text>
@@ -238,7 +260,7 @@ export default function CustomerReservationRequestScreen({
         {step === 3 ? (
           <View style={styles.stepBody}>
             <View style={styles.summaryCard} testID="reservation-summary">
-              <Text style={styles.summaryText}>{serviceName}</Text>
+              <Text style={styles.summaryText}>{selectedService?.name}</Text>
               <Text style={styles.summaryText}>
                 {formatDateKeyLabel(selectedDate)} {selectedTime}
               </Text>
@@ -325,7 +347,7 @@ export default function CustomerReservationRequestScreen({
             </Text>
 
             <View style={styles.summaryCard}>
-              <Text style={styles.summaryText}>{serviceName}</Text>
+              <Text style={styles.summaryText}>{selectedService?.name}</Text>
               <Text style={styles.summaryText}>
                 {formatDateKeyLabel(selectedDate)} {selectedTime}
               </Text>

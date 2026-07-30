@@ -1,7 +1,8 @@
 import { create } from 'zustand';
 import { combineDateAndTime, isValidTime, shiftDateKey, todayDateKey } from '../lib/date';
 import { supabase } from '../lib/supabase';
-import { DURATION_OPTIONS, Reservation, ReservationFormInput, ReservationStatus } from '../types/reservation';
+import { Reservation, ReservationFormInput, ReservationStatus } from '../types/reservation';
+import { Service } from '../types/service';
 import { Staff } from '../types/staff';
 
 type ListStatus = 'idle' | 'loading' | 'error';
@@ -12,9 +13,8 @@ const EXCLUSION_VIOLATION_CODE = '23P01';
 const initialForm: ReservationFormInput = {
   customerName: '',
   customerPhone: '',
-  serviceName: '',
+  serviceId: null,
   startTime: '10:00',
-  durationMinutes: DURATION_OPTIONS[0].minutes,
   memo: '',
   staffId: null,
 };
@@ -25,6 +25,7 @@ interface ReservationCalendarState {
   listStatus: ListStatus;
   listErrorMessage: string | null;
   staffOptions: Staff[];
+  serviceOptions: Service[];
   formVisible: boolean;
   form: ReservationFormInput;
   formStatus: FormStatus;
@@ -35,6 +36,7 @@ interface ReservationCalendarState {
   shiftSelectedDate: (days: number) => void;
   fetchReservations: (shopId: string) => Promise<void>;
   fetchStaffOptions: (shopId: string) => Promise<void>;
+  fetchServiceOptions: (shopId: string) => Promise<void>;
   toggleForm: () => void;
   setFormField: <K extends keyof ReservationFormInput>(field: K, value: ReservationFormInput[K]) => void;
   submitReservation: (shopId: string) => Promise<void>;
@@ -47,6 +49,7 @@ export const useReservationCalendarStore = create<ReservationCalendarState>((set
   listStatus: 'idle',
   listErrorMessage: null,
   staffOptions: [],
+  serviceOptions: [],
   formVisible: false,
   form: initialForm,
   formStatus: 'idle',
@@ -98,6 +101,20 @@ export const useReservationCalendarStore = create<ReservationCalendarState>((set
     }
   },
 
+  // 예약 등록 폼의 서비스 선택지(활성 서비스만). 오너/직원 모두 팀 공유로 조회 가능(0007 RLS).
+  fetchServiceOptions: async (shopId) => {
+    const { data, error } = await supabase
+      .from('services')
+      .select('id,shop_id,name,price,duration_minutes,active,created_at,updated_at')
+      .eq('shop_id', shopId)
+      .eq('active', true)
+      .order('created_at', { ascending: true });
+
+    if (!error) {
+      set({ serviceOptions: data ?? [] });
+    }
+  },
+
   toggleForm: () =>
     set((state) => ({
       formVisible: !state.formVisible,
@@ -110,14 +127,15 @@ export const useReservationCalendarStore = create<ReservationCalendarState>((set
     set((state) => ({ form: { ...state.form, [field]: value } })),
 
   submitReservation: async (shopId) => {
-    const { form, selectedDate } = get();
+    const { form, selectedDate, serviceOptions } = get();
 
     if (!form.customerName.trim()) {
       set({ formStatus: 'error', formErrorMessage: '고객명을 입력해주세요.' });
       return;
     }
-    if (!form.serviceName.trim()) {
-      set({ formStatus: 'error', formErrorMessage: '서비스명을 입력해주세요.' });
+    const service = serviceOptions.find((item) => item.id === form.serviceId);
+    if (!service) {
+      set({ formStatus: 'error', formErrorMessage: '서비스를 선택해주세요.' });
       return;
     }
     if (!isValidTime(form.startTime)) {
@@ -129,14 +147,14 @@ export const useReservationCalendarStore = create<ReservationCalendarState>((set
 
     try {
       const startAt = combineDateAndTime(selectedDate, form.startTime);
-      const endAt = new Date(startAt.getTime() + form.durationMinutes * 60 * 1000);
+      const endAt = new Date(startAt.getTime() + service.duration_minutes * 60 * 1000);
 
       const { error } = await supabase.from('reservations').insert({
         shop_id: shopId,
         staff_id: form.staffId,
         customer_name: form.customerName.trim(),
         customer_phone: form.customerPhone.trim() || null,
-        service_name: form.serviceName.trim(),
+        service_name: service.name,
         start_at: startAt.toISOString(),
         end_at: endAt.toISOString(),
         memo: form.memo.trim() || null,

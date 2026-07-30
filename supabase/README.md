@@ -2,6 +2,19 @@
 
 `migrations/`의 SQL 파일을 Supabase 프로젝트의 SQL Editor에 순서대로 붙여넣거나, Supabase CLI가 연결되어 있다면 `supabase db push`로 적용하세요.
 
+## ⚠️ 2026-07-30 발견: 0001/0002/0005가 base table에 GRANT 문을 빠뜨림 (0008에서 수정)
+이번 사이클에서 처음으로 개발 샌드박스가 이 프로젝트의 실제 Supabase REST 엔드포인트(anon publishable key)에
+도달할 수 있었다(이전에는 `net::ERR_CONNECTION_RESET`으로 네트워크 자체가 막혀 있었음). 이 anon key로 실제
+호출을 해보니 `shops`/`reservations`/`notification_queue` 테이블이 모두 `42501 permission denied`를
+반환했다 — RLS 정책은 있지만(0001/0002/0005), PostgREST가 RLS를 평가하기 전 단계인 표준 SQL GRANT가
+base table에는 없었기 때문이다(0003이 뷰에는 grant select를 명시해서 그 두 뷰만 정상 동작했다: 실제로
+`shop_public_profiles`/`public_reservation_slots`는 실 데이터를 정상 반환했다). 즉 RLS 정합성 여부와
+무관하게, 오너/직원(authenticated 역할)의 모든 shops/reservations/staff 접근과 고객(anon 역할)의 예약
+신청(reservations insert)이 지금까지 실 DB에서는 전부 막혀 있었던 것으로 보인다. `0008_authenticated_grants.sql`이
+누락된 GRANT를 추가한다 — **0001~0006을 이미 적용했다면 0008도 반드시 이어서 적용해야 앱이 동작한다.**
+(참고: 서비스 롤 키 없이 anon key만으로도 이 문제는 확인 가능했다 — `docs/product-spec.md`/
+`topic/next-feature-suggestion.md`가 전제한 "서비스 롤 키가 없어 검증 불가"와는 다른 종류의 블로커였다.)
+
 ## 0001_create_shops.sql
 - `shops` 테이블 생성. `shops.id`가 이 프로젝트의 shop_id 멀티테넌시 기준 컬럼이며, 앞으로 만들 모든 도메인 테이블(예약, 리뷰 등)은 `shop_id uuid references public.shops(id)` 컬럼을 가져야 한다.
 - `owner_user_id`는 `auth.users(id)`를 참조하며 RLS 정책이 `auth.uid() = owner_user_id`로 소유자만 자신의 샵에 접근하도록 제한한다.
@@ -48,3 +61,15 @@
 - 0002의 `enqueue_reservation_notification()` 트리거 함수를 `create or replace`로 보강해 payload에 `service_name`/`customer_name`/`staff_id`를 추가로 담는다(사람이 읽을 수 있는 알림 문구를 만들기 위함). 기존 트리거는 그대로 재사용된다.
 - 알려진 한계(범위 밖): claim은 "같은 샵의 폴링 클라이언트 중 먼저 잡는 쪽이 가져가는" 팀 공용 피드 모델이다(팀 캘린더 공유와 같은 원칙). 오너와 직원이 각자 독립적으로 반드시 알림을 받아야 한다면(둘 중 하나가 먼저 열려 있으면 다른 쪽은 그 알림을 못 봄) 수신자별 상태를 담는 별도 테이블(예: `notification_queue_receipts`)이 필요하다 — 지금은 필요 없는 추상화라 판단해 제외했다.
 - **아직 미검증**: 이전 마이그레이션들과 동일하게 개발 샌드박스에서 실제 Supabase 프로젝트에 적용해보지 못했다. `claim_notification_batch`/`complete_notification`의 동시성(`for update skip locked`), 재시도 백오프 계산, `processing` 정체 회수 로직은 실제 Postgres에서 검증되지 않았다.
+
+## 0007_services.sql
+- 서비스/상품 등록(백로그 7번): `services` 테이블(`shop_id`, `name`, `price`, `duration_minutes`, `active`) 추가. 예약 캘린더/고객 예약 화면의 서비스명 자유텍스트를 이 목록에서 선택하는 방식으로 대체하기 위한 스키마.
+- RLS: 조회(select)는 팀 공유(오너 + 활성 직원, `is_shop_owner`/`is_shop_staff_member` 재사용) — 예약 등록 시 누구나 서비스 목록에서 골라야 하기 때문. 등록/수정(가격 포함)은 오너 전용 — 가격 결정은 매출과 직결되므로 직원이 임의로 바꿀 수 없게 했다.
+- `public_shop_services` 뷰: 0003의 `shop_public_profiles`/`public_reservation_slots`와 동일한 패턴으로 `active=true`인 서비스의 `id/shop_id/name/price/duration_minutes`만 공개해 비로그인 고객도 예약 전 서비스를 선택하고 가격을 확인할 수 있게 했다.
+- 위 "⚠️ 2026-07-30 발견" 항목 때문에 이 마이그레이션은 base table(`services`)에도 처음부터 `grant select, insert, update ... to authenticated`를 명시했다(0001/0002/0005와 같은 실수를 반복하지 않기 위함).
+- **아직 미검증**(실 DB 적용 자체는): 이전 마이그레이션들과 동일하게 서비스 롤 키가 없어 실제 프로젝트에 DDL을 적용하지는 못했다. 다만 이번엔 Playwright(헤드리스, REST 응답 모킹)로 (a) 오너가 서비스 등록 후 목록에 반영, (b) 예약 등록 폼에서 서비스 칩을 고르면 `service_name`/소요시간이 선택한 서비스 값으로 정확히 계산되어 insert됨(펌 90분 선택 시 종료시각이 정확히 +90분), (c) 고객용 예약 신청 1단계에서도 동일하게 서비스 칩 선택 → 가격/소요시간이 요약 화면·완료 화면까지 정확히 전달됨을 확인했다.
+
+## 0008_authenticated_grants.sql
+- 위 "⚠️ 2026-07-30 발견" 항목의 수정 마이그레이션. 0001(`shops`)·0002(`reservations`, `notification_queue`)·0005(`staff`) base table에 빠져 있던 `grant ... to authenticated`(및 `reservations`는 고객 경로를 위한 `grant insert ... to anon`)를 추가한다.
+- 이미 적용된 마이그레이션 원본 파일은 그대로 두고(사후 수정하지 않음), 누락분만 새 마이그레이션으로 보충하는 방식을 택했다.
+- **적용 순서 중요**: 0001~0006을 이미 실 프로젝트에 적용했다면, 이 0008을 반드시 이어서 적용해야 오너/직원/고객 흐름이 실제로 동작한다. 신규로 처음부터 적용하는 경우에도 0001~0008을 순서대로 모두 실행해야 한다.
