@@ -29,7 +29,7 @@ gh repo create saas-reservation-company --private --source=. --push
 아침에 `topic/feature.md`의 "오늘 기능"만 채우고 커밋/푸시. 안 채우면 전날 운영 부서가 남긴 제안대로 진행됩니다.
 
 ## 4. 확인
-claude.ai/code/routines에서 각 부서 실행 기록을 열어 실제 커밋/산출물을 확인하세요. 특히 초반에는 개발 부서가 만든 코드가 실제로 동작하는지, `outbox/`와 `docs/status.md`에 "미검증"으로 표시된 항목이 없는지 직접 체크하시는 걸 추천드려요.
+claude.ai/code/routines에서 각 부서 실행 기록을 열어 실제 커밋/산출물을 확인하세요. 특히 초반에는 개발 부서가 만든 코드가 실제로 동작하는지, `outbox/`와 `docs/status/dev.md`에 "미검증"으로 표시된 항목이 없는지 직접 체크하시는 걸 추천드려요. (부서별 현황은 `docs/status/` 아래 파일로 분리되어 있습니다 — 개요는 `docs/status.md` 참고.)
 
 ## 5. 커넥터
 - Slack 연결 시 운영 부서가 매일 저녁 요약을 보내도록 되어 있습니다.

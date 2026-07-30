@@ -1,0 +1,16 @@
+# 사내 현황판 — 운영
+
+이 파일은 운영 부서 전용 기록입니다. 작업 시작 시 이 파일을 읽고, 종료 시 아래에 한 줄씩 기록만 추가합니다 (기존 줄 삭제 금지).
+
+다른 부서의 최신 상황이 필요하면 `docs/status/` 아래 각 부서 파일(`dev.md`, `design.md`, `ops.md`, `legal.md`, `marketing.md`, `finance.md`, `content.md`)을 함께 확인하세요. 부서마다 파일을 분리한 이유: 예전에는 모든 부서가 `docs/status.md` 한 파일 끝에 동시에 줄을 추가해서, 서로 다른 부서가 같은 날 작업해도 병합 시 기계적으로 충돌이 났습니다 (2026-07-30, PR #3/#6/#8/#9/#17에서 반복 발생).
+
+형식: `- [날짜] [부서] 상태 - 내용 (관련 파일: outbox/...)`
+
+---
+
+<!-- 아래부터 자동 기록 -->
+- [2026-07-27] [운영] 완료 - 일일 보고서 작성, 다음 기능 제안 완료 (관련 파일: outbox/daily-report-2026-07-27.md, topic/next-feature-suggestion.md)
+- [2026-07-28] [운영] 이상 상황 - 법무 검토 요청이 이틀째(inbox/legal-request-2026-07-27.md, inbox/legal-request-2026-07-28.md) 미회신 상태로 누적됨. Slack 커넥터 미연결로 요약 전송 생략함.
+- [2026-07-28] [운영] 완료 - 일일 보고서 작성, 다음 기능 제안 완료 (관련 파일: outbox/daily-report-2026-07-28.md, topic/next-feature-suggestion.md)
+- [2026-07-29] [운영] 이상 상황 - 법무 검토 요청이 3일째(inbox/legal-request-2026-07-27.md, -28.md, -29.md) 누적 미회신 상태이며, 백로그 1~3번 마이그레이션(0001~0003)의 실제 Supabase 적용·RLS/트리거/exclude 제약 검증도 3일째 미해소입니다. Slack 커넥터 미연결로 요약 전송 생략함.
+- [2026-07-29] [운영] 완료 - 일일 보고서 작성, 다음 기능 제안 완료 (관련 파일: outbox/daily-report-2026-07-29.md, topic/next-feature-suggestion.md)

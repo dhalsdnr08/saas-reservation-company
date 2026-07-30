@@ -8,7 +8,7 @@
 4. 실제로 실행/테스트해서 동작을 확인합니다.
 5. 디자인이 필요한 화면이 있으면 `inbox/design-request-{YYYY-MM-DD}.md`에 요청사항(어떤 화면, 어떤 정보가 들어가야 하는지)을 남깁니다.
 6. 개인정보/결제 등 법무 검토가 필요한 부분이 있으면 `inbox/legal-request-{YYYY-MM-DD}.md`에 남깁니다.
-7. `docs/status.md`에 다음 형식으로 기록합니다:
+7. `docs/status/dev.md`에 다음 형식으로 기록합니다:
    `- [YYYY-MM-DD] [개발] 완료/미검증 - {구현한 기능 요약}`
 8. `topic/feature.md`의 "오늘 기능"을 비웁니다.
 9. 변경사항을 커밋합니다.
