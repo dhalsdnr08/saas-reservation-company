@@ -38,3 +38,13 @@
 - 겹침 방지 제약 재설계: 0003의 `reservations_no_overlap`(샵 전체 기준)을 지우고, `staff_id`가 있으면 "그 직원" 기준(`reservations_no_overlap_staff`), 없으면(담당자 미배정) 기존처럼 "샵 전체" 기준(`reservations_no_overlap_unassigned`)으로 겹침을 막도록 둘로 나눴다. 그래야 직원이 여러 명일 때 서로 다른 직원이 동시간대에 각자 예약을 받는 정상적인 경우까지 막지 않는다.
 - 개인정보 동의: 초대를 입력(발송)하는 오너는 직원 본인이 아니므로 이 화면(`StaffManagementScreen`)은 대리입력 안내 문구만 표시한다(0002 memo 안내와 동일 원칙). 실제 동의는 초대를 수락하는 직원 본인이 화면 앞에 있는 시점(`StaffInviteAcceptScreen`)에 받으며, `accept_staff_invite`가 `consented_at`을 함께 기록한다.
 - **아직 미검증**: 이전 마이그레이션들과 동일하게 개발 샌드박스에서 실제 Supabase 프로젝트에 적용해보지 못했다.
+
+## 0006_notification_queue_consumer.sql
+- 알림 큐(백로그 6번)의 소비자(consumer) 절반을 추가한다. 0002는 큐 적재까지만 담당했고, 실제로 큐를 읽어 발송하는 로직이 없어 큐가 계속 쌓이기만 했다 — 이 마이그레이션이 그 공백을 채운다.
+- 채널 선택(개발 판단): 실제 SMS/이메일 발송 프로바이더 키가 이 개발 샌드박스에 없어 검증이 불가능하므로, 1차 채널은 "인앱 알림함"으로 정했다. 앱이 주기적으로(15초 간격 폴링) 큐를 소비해 로컬 알림함에 표시한다. 향후 실제 SMS/이메일/푸시로 채널을 넓히더라도 아래 claim/complete RPC 계약은 그대로 두고 소비자 쪽만 교체하면 된다.
+- `notification_queue`에 `attempt_count`, `last_error`, `claimed_at`, `next_attempt_at` 컬럼을 추가하고 `status` 체크 제약에 `processing`을 추가(`pending -> processing -> sent/failed`).
+- `claim_notification_batch(p_shop_id, p_limit)`: 오너 또는 활성 직원만 호출 가능(`is_shop_owner`/`is_shop_staff_member` 재사용). `pending`(재시도 대기 포함)이거나 `processing`으로 5분 넘게 방치된(클라이언트가 죽은 등) 행을 `for update skip locked`로 원자적으로 클레임해 중복 발송을 막는다.
+- `complete_notification(p_id, p_success, p_error)`: 처리 결과를 기록한다. 성공 시 `sent`로 종결, 실패 시 최대 5회까지 지수 백오프(1,2,4,8,16,32분)로 `next_attempt_at`을 미뤄 `pending`으로 되돌리고, 5회를 넘기면 `failed`로 종결해 무한 재시도를 막는다. 클라이언트는 여전히 `notification_queue`를 직접 insert/update할 수 없고 이 두 RPC로만 상태를 바꿀 수 있다(동기 발송 우회 차단 원칙 유지).
+- 0002의 `enqueue_reservation_notification()` 트리거 함수를 `create or replace`로 보강해 payload에 `service_name`/`customer_name`/`staff_id`를 추가로 담는다(사람이 읽을 수 있는 알림 문구를 만들기 위함). 기존 트리거는 그대로 재사용된다.
+- 알려진 한계(범위 밖): claim은 "같은 샵의 폴링 클라이언트 중 먼저 잡는 쪽이 가져가는" 팀 공용 피드 모델이다(팀 캘린더 공유와 같은 원칙). 오너와 직원이 각자 독립적으로 반드시 알림을 받아야 한다면(둘 중 하나가 먼저 열려 있으면 다른 쪽은 그 알림을 못 봄) 수신자별 상태를 담는 별도 테이블(예: `notification_queue_receipts`)이 필요하다 — 지금은 필요 없는 추상화라 판단해 제외했다.
+- **아직 미검증**: 이전 마이그레이션들과 동일하게 개발 샌드박스에서 실제 Supabase 프로젝트에 적용해보지 못했다. `claim_notification_batch`/`complete_notification`의 동시성(`for update skip locked`), 재시도 백오프 계산, `processing` 정체 회수 로직은 실제 Postgres에서 검증되지 않았다.

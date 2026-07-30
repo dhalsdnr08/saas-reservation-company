@@ -25,4 +25,7 @@ export const statusColors = {
   invited: { bg: colors.accentTint, text: colors.accent },
   active: { bg: colors.successTint, text: colors.success },
   revoked: { bg: colors.neutralSurface, text: colors.ink400 },
+  // 알림함(NotificationInboxScreen)의 "일정 변경" 이벤트 배지 전용 톤. pending과 동일하게
+  // "주목이 필요한 변화"로 취급해 accent 톤을 재사용한다.
+  changed: { bg: colors.accentTint, text: colors.accent },
 } as const;
