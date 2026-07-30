@@ -13,9 +13,10 @@ import {
 } from 'react-native';
 import StatusBadge from '../components/StatusBadge';
 import { formatDateKeyLabel, formatTimeRange } from '../lib/date';
+import { formatPriceWon } from '../lib/format';
 import { useNotificationInboxStore } from '../store/useNotificationInboxStore';
 import { useReservationCalendarStore } from '../store/useReservationCalendarStore';
-import { DURATION_OPTIONS, Reservation, ReservationStatus } from '../types/reservation';
+import { Reservation, ReservationStatus } from '../types/reservation';
 import { Shop } from '../types/shop';
 import { ShopRole } from '../store/useCurrentShopStore';
 import { colors } from '../theme/colors';
@@ -35,6 +36,7 @@ interface ReservationCalendarScreenProps {
   role: ShopRole;
   staffId: string | null;
   onManageStaff?: () => void;
+  onManageServices?: () => void;
   onOpenNotifications?: () => void;
 }
 
@@ -43,6 +45,7 @@ export default function ReservationCalendarScreen({
   role,
   staffId,
   onManageStaff,
+  onManageServices,
   onOpenNotifications,
 }: ReservationCalendarScreenProps) {
   const unreadNotificationCount = useNotificationInboxStore((state) => state.unreadCount);
@@ -52,6 +55,7 @@ export default function ReservationCalendarScreen({
     listStatus,
     listErrorMessage,
     staffOptions,
+    serviceOptions,
     formVisible,
     form,
     formStatus,
@@ -60,6 +64,7 @@ export default function ReservationCalendarScreen({
     shiftSelectedDate,
     fetchReservations,
     fetchStaffOptions,
+    fetchServiceOptions,
     toggleForm,
     setFormField,
     submitReservation,
@@ -73,6 +78,7 @@ export default function ReservationCalendarScreen({
 
   useEffect(() => {
     fetchStaffOptions(shop.id);
+    fetchServiceOptions(shop.id);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [shop.id]);
 
@@ -109,6 +115,11 @@ export default function ReservationCalendarScreen({
                     </Text>
                   </View>
                 ) : null}
+              </Pressable>
+            ) : null}
+            {onManageServices ? (
+              <Pressable style={styles.manageStaffButton} onPress={onManageServices} testID="manage-services-button">
+                <Text style={styles.manageStaffButtonText}>서비스 관리</Text>
               </Pressable>
             ) : null}
             {onManageStaff ? (
@@ -193,14 +204,30 @@ export default function ReservationCalendarScreen({
             testID="reservation-customer-phone-input"
           />
 
-          <Text style={styles.label}>서비스명 *</Text>
-          <TextInput
-            style={styles.input}
-            placeholder="예) 골프 개인레슨 1회"
-            value={form.serviceName}
-            onChangeText={(text) => setFormField('serviceName', text)}
-            testID="reservation-service-name-input"
-          />
+          <Text style={styles.label}>서비스 *</Text>
+          {serviceOptions.length === 0 ? (
+            <Text style={styles.assignedSelfText} testID="reservation-service-empty">
+              등록된 서비스가 없습니다. "서비스 관리"에서 먼저 서비스를 등록해주세요.
+            </Text>
+          ) : (
+            <View style={styles.chipRow}>
+              {serviceOptions.map((service) => {
+                const selected = form.serviceId === service.id;
+                return (
+                  <Pressable
+                    key={service.id}
+                    onPress={() => setFormField('serviceId', service.id)}
+                    style={[styles.chip, selected && styles.chipSelected]}
+                    testID={`reservation-service-chip-${service.id}`}
+                  >
+                    <Text style={[styles.chipText, selected && styles.chipTextSelected]}>
+                      {service.name} · {service.duration_minutes}분 · {formatPriceWon(service.price)}
+                    </Text>
+                  </Pressable>
+                );
+              })}
+            </View>
+          )}
 
           <Text style={styles.label}>시작 시각 (HH:mm) *</Text>
           <TextInput
@@ -210,23 +237,6 @@ export default function ReservationCalendarScreen({
             onChangeText={(text) => setFormField('startTime', text)}
             testID="reservation-start-time-input"
           />
-
-          <Text style={styles.label}>소요 시간 *</Text>
-          <View style={styles.chipRow}>
-            {DURATION_OPTIONS.map((option) => {
-              const selected = form.durationMinutes === option.minutes;
-              return (
-                <Pressable
-                  key={option.minutes}
-                  onPress={() => setFormField('durationMinutes', option.minutes)}
-                  style={[styles.chip, selected && styles.chipSelected]}
-                  testID={`duration-chip-${option.minutes}`}
-                >
-                  <Text style={[styles.chipText, selected && styles.chipTextSelected]}>{option.label}</Text>
-                </Pressable>
-              );
-            })}
-          </View>
 
           <Text style={styles.label}>담당 직원</Text>
           {role === 'staff' ? (
