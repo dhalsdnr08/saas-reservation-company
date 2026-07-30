@@ -1,0 +1,116 @@
+<svg width="780" height="900" viewBox="0 0 780 900" xmlns="http://www.w3.org/2000/svg" font-family="'Apple SD Gothic Neo','Pretendard',sans-serif">
+  <rect x="0" y="0" width="780" height="900" fill="#F1F0EC" />
+
+  <!-- ============ Panel A: StaffManagementScreen row + invite box ============ -->
+  <text x="24" y="28" font-size="13" font-weight="700" fill="#4A4E68">A. StaffManagementScreen — 초대 코드 전달 + 아바타 색</text>
+  <rect x="24" y="40" width="352" height="330" rx="16" fill="#FBF9F6" stroke="#E4E1DA" />
+
+  <!-- staff row (invited) -->
+  <rect x="40" y="56" width="320" height="230" rx="14" fill="#FFFFFF" stroke="#E4E1DA" />
+  <circle cx="62" cy="80" r="9" fill="#5B7FA6" />
+  <text x="62" y="84" font-size="10" font-weight="700" fill="#FFFFFF" text-anchor="middle">민</text>
+  <text x="78" y="85" font-size="15" font-weight="700" fill="#1B1F3B">민지</text>
+  <rect x="300" y="70" width="46" height="22" rx="11" fill="#FFF3E9" />
+  <text x="323" y="85" font-size="11" font-weight="600" fill="#FF8A3D" text-anchor="middle">초대중</text>
+  <text x="56" y="106" font-size="13" fill="#4A4E68">010-1234-5678</text>
+
+  <!-- invite code box -->
+  <rect x="56" y="118" width="288" height="150" rx="10" fill="#FFF3E9" />
+  <text x="72" y="140" font-size="11" fill="#4A4E68">초대 코드</text>
+  <text x="72" y="162" font-size="15" font-weight="700" fill="#1B1F3B">7F3A-92C1</text>
+
+  <!-- copy + share buttons -->
+  <rect x="72" y="176" width="128" height="40" rx="14" fill="none" stroke="#FF8A3D" stroke-width="1.5" />
+  <text x="136" y="201" font-size="13" font-weight="600" fill="#FF8A3D" text-anchor="middle">코드 복사</text>
+  <rect x="208" y="176" width="120" height="40" rx="14" fill="none" stroke="#FF8A3D" stroke-width="1.5" />
+  <text x="268" y="201" font-size="13" font-weight="600" fill="#FF8A3D" text-anchor="middle">링크 공유</text>
+  <text x="72" y="234" font-size="11" fill="#8A8D9E">(웹) 링크 공유 · (네이티브) 아래 안내 문구로 대체</text>
+  <text x="72" y="254" font-size="11" fill="#4A4E68" font-style="italic">문자나 카카오톡에 코드를 직접 입력해 전달해주세요</text>
+
+  <!-- copied feedback state (small caption) -->
+  <rect x="40" y="296" width="320" height="34" rx="10" fill="#EAF6EE" />
+  <text x="200" y="317" font-size="12" font-weight="600" fill="#3E8E5C" text-anchor="middle">탭 시 버튼 텍스트가 "복사됐어요 ✓" 로 1.5초간 전환</text>
+
+  <!-- empty state -->
+  <text x="24" y="404" font-size="13" font-weight="700" fill="#4A4E68">빈 상태</text>
+  <rect x="24" y="416" width="352" height="180" rx="16" fill="#FBF9F6" stroke="#E4E1DA" />
+  <circle cx="200" cy="470" r="36" fill="#FFF3E9" />
+  <path d="M185 470 h30 M200 455 v30 M195 480 l-6 6 M205 480 l6 6" stroke="#FF8A3D" stroke-width="2.5" fill="none" stroke-linecap="round" />
+  <text x="200" y="530" font-size="14" font-weight="600" fill="#1B1F3B" text-anchor="middle">아직 초대한 직원이 없어요</text>
+  <text x="200" y="550" font-size="12" fill="#4A4E68" text-anchor="middle">직원을 초대하면 예약을 나눠서 관리할 수 있어요</text>
+  <rect x="140" y="562" width="120" height="30" rx="15" fill="none" stroke="#FF8A3D" stroke-width="1.5" />
+  <text x="200" y="581" font-size="12" font-weight="600" fill="#FF8A3D" text-anchor="middle">+ 직원 초대하기</text>
+
+  <!-- ============ Panel B: invite sheet + staff chips on card ============ -->
+  <text x="404" y="28" font-size="13" font-weight="700" fill="#4A4E68">B. 초대 시트(모달) + 담당 직원 아바타 칩</text>
+  <rect x="404" y="40" width="352" height="330" rx="16" fill="#FBF9F6" stroke="#E4E1DA" />
+
+  <!-- backdrop list dimmed -->
+  <rect x="404" y="40" width="352" height="140" fill="#1B1F3B" opacity="0.25" />
+  <text x="420" y="70" font-size="12" fill="#FBF9F6" opacity="0.9">(뒤에 직원 목록, 스크림으로 dim 처리)</text>
+
+  <!-- sheet -->
+  <rect x="404" y="180" width="352" height="190" rx="18" fill="#FFFFFF" stroke="#E4E1DA" />
+  <rect x="562" y="192" width="36" height="4" rx="2" fill="#8A8D9E" />
+  <text x="732" y="206" font-size="16" fill="#8A8D9E" text-anchor="middle">×</text>
+  <text x="424" y="224" font-size="16" font-weight="700" fill="#1B1F3B">직원 초대</text>
+  <text x="424" y="246" font-size="11" fill="#FF8A3D">여기 입력하는 정보는 직원 본인의 개인정보입니다</text>
+  <rect x="424" y="258" width="312" height="38" rx="10" fill="#FBF9F6" stroke="#E4E1DA" />
+  <text x="436" y="282" font-size="13" fill="#8A8D9E">예) 김민지</text>
+  <rect x="424" y="322" width="312" height="40" rx="14" fill="#1B1F3B" />
+  <text x="580" y="347" font-size="13" font-weight="600" fill="#FFFFFF" text-anchor="middle">초대 발송</text>
+
+  <!-- chip row w/ avatars -->
+  <text x="404" y="404" font-size="13" font-weight="700" fill="#4A4E68">담당 직원 칩(선택 폼)</text>
+  <rect x="404" y="416" width="352" height="60" rx="14" fill="#FBF9F6" stroke="#E4E1DA" />
+  <rect x="420" y="430" width="86" height="32" rx="16" fill="#1B1F3B" />
+  <circle cx="436" cy="446" r="7" fill="#5B7FA6" />
+  <text x="436" y="449" font-size="8" font-weight="700" fill="#FFFFFF" text-anchor="middle">민</text>
+  <text x="470" y="450" font-size="12" font-weight="600" fill="#FFFFFF" text-anchor="middle">민지</text>
+
+  <rect x="514" y="430" width="86" height="32" rx="16" fill="#FFFFFF" stroke="#E4E1DA" />
+  <circle cx="530" cy="446" r="7" fill="#8B6BA6" />
+  <text x="530" y="449" font-size="8" font-weight="700" fill="#FFFFFF" text-anchor="middle">태</text>
+  <text x="564" y="450" font-size="12" fill="#4A4E68" text-anchor="middle">태호</text>
+
+  <rect x="608" y="430" width="120" height="32" rx="16" fill="#FFFFFF" stroke="#E4E1DA" />
+  <text x="668" y="450" font-size="11" fill="#4A4E68" text-anchor="middle">담당 미배정</text>
+
+  <!-- reservation card with staff avatar line -->
+  <text x="404" y="500" font-size="13" font-weight="700" fill="#4A4E68">예약 카드 담당자 표시</text>
+  <rect x="404" y="512" width="352" height="112" rx="14" fill="#FFFFFF" stroke="#E4E1DA" />
+  <rect x="404" y="512" width="4" height="112" rx="2" fill="#3E8E5C" />
+  <text x="424" y="536" font-size="16" font-weight="700" fill="#1B1F3B">14:00 - 15:00</text>
+  <rect x="672" y="524" width="52" height="22" rx="11" fill="#EAF6EE" />
+  <text x="698" y="539" font-size="10" font-weight="600" fill="#3E8E5C" text-anchor="middle">확정</text>
+  <text x="424" y="558" font-size="13" font-weight="600" fill="#1B1F3B">골프 개인레슨 1회</text>
+  <circle cx="431" cy="573" r="6" fill="#5B7FA6" />
+  <text x="443" y="577" font-size="12" font-weight="600" fill="#4A4E68">민지</text>
+  <text x="424" y="598" font-size="12" fill="#4A4E68">홍길동 · 010-1234-5678</text>
+
+  <!-- ============ Panel C: Invite accept preview + error ============ -->
+  <text x="24" y="640" font-size="13" font-weight="700" fill="#4A4E68">C. StaffInviteAcceptScreen — 프리뷰 카드</text>
+  <rect x="24" y="652" width="352" height="220" rx="16" fill="#FBF9F6" stroke="#E4E1DA" />
+  <text x="44" y="682" font-size="16" font-weight="700" fill="#1B1F3B">직원 초대 수락</text>
+
+  <rect x="44" y="698" width="312" height="86" rx="14" fill="#FFFFFF" stroke="#E4E1DA" />
+  <text x="60" y="720" font-size="11" fill="#4A4E68">초대받은 팀</text>
+  <text x="60" y="744" font-size="17" font-weight="700" fill="#1B1F3B">민욱 골프레슨</text>
+  <text x="60" y="766" font-size="12" fill="#4A4E68">민지님으로 등록된 초대예요</text>
+
+  <rect x="44" y="798" width="18" height="18" rx="4" fill="none" stroke="#8A8D9E" stroke-width="1.5" />
+  <text x="70" y="812" font-size="10" fill="#4A4E68">[필수] 개인정보 수집·이용에 동의합니다 (요약)</text>
+
+  <rect x="44" y="826" width="312" height="38" rx="14" fill="#1B1F3B" />
+  <text x="200" y="850" font-size="13" font-weight="600" fill="#FFFFFF" text-anchor="middle">수락하고 합류하기</text>
+
+  <!-- error screen -->
+  <text x="404" y="640" font-size="13" font-weight="700" fill="#4A4E68">D. 잘못된/만료된 초대 코드 에러</text>
+  <rect x="404" y="652" width="352" height="220" rx="16" fill="#FBF9F6" stroke="#E4E1DA" />
+  <circle cx="580" cy="710" r="34" fill="#FDECEC" />
+  <path d="M565 710 h30 M572 697 l16 26 M588 697 l-16 26" stroke="#D64545" stroke-width="2.5" fill="none" stroke-linecap="round" />
+  <text x="580" y="768" font-size="14" font-weight="700" fill="#1B1F3B" text-anchor="middle">유효하지 않은 초대 링크예요</text>
+  <text x="580" y="790" font-size="11" fill="#4A4E68" text-anchor="middle">코드가 만료되었거나 이미 사용된 것 같아요.</text>
+  <text x="580" y="806" font-size="11" fill="#4A4E68" text-anchor="middle">사장님께 새 초대 링크를 요청해주세요.</text>
+  <text x="580" y="840" font-size="11" fill="#8A8D9E" text-anchor="middle">(재시도 버튼 없음 — 요청할 다음 행동이 앱 밖에 있음)</text>
+</svg>
