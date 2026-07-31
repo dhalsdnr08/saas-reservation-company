@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { ActivityIndicator, Linking, Pressable, StyleSheet, Text, View } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { extractShopIdFromUrl, extractStaffInviteCodeFromUrl } from './lib/route';
+import CustomerManagementScreen from './screens/CustomerManagementScreen';
 import CustomerReservationRequestScreen from './screens/CustomerReservationRequestScreen';
 import NotificationInboxScreen from './screens/NotificationInboxScreen';
 import ReservationCalendarScreen from './screens/ReservationCalendarScreen';
@@ -12,7 +13,7 @@ import StaffManagementScreen from './screens/StaffManagementScreen';
 import { useCurrentShopStore } from './store/useCurrentShopStore';
 import { useNotificationInboxStore } from './store/useNotificationInboxStore';
 
-type MainView = 'calendar' | 'staff' | 'services' | 'notifications';
+type MainView = 'calendar' | 'staff' | 'services' | 'notifications' | 'customers';
 
 export default function App() {
   const { status, shop, role, staffId, errorMessage, loadCurrentShop, setShop } = useCurrentShopStore();
@@ -105,6 +106,8 @@ export default function App() {
     content = <ServiceCatalogScreen shop={shop} onBack={() => setMainView('calendar')} />;
   } else if (mainView === 'notifications') {
     content = <NotificationInboxScreen shop={shop} onBack={() => setMainView('calendar')} />;
+  } else if (mainView === 'customers') {
+    content = <CustomerManagementScreen shop={shop} onBack={() => setMainView('calendar')} />;
   } else {
     content = (
       <ReservationCalendarScreen
@@ -114,6 +117,7 @@ export default function App() {
         onManageStaff={role === 'owner' ? () => setMainView('staff') : undefined}
         onManageServices={role === 'owner' ? () => setMainView('services') : undefined}
         onOpenNotifications={() => setMainView('notifications')}
+        onManageCustomers={() => setMainView('customers')}
       />
     );
   }

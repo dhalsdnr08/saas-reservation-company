@@ -38,6 +38,7 @@ interface ReservationCalendarScreenProps {
   onManageStaff?: () => void;
   onManageServices?: () => void;
   onOpenNotifications?: () => void;
+  onManageCustomers?: () => void;
 }
 
 export default function ReservationCalendarScreen({
@@ -47,6 +48,7 @@ export default function ReservationCalendarScreen({
   onManageStaff,
   onManageServices,
   onOpenNotifications,
+  onManageCustomers,
 }: ReservationCalendarScreenProps) {
   const unreadNotificationCount = useNotificationInboxStore((state) => state.unreadCount);
   const {
@@ -120,6 +122,11 @@ export default function ReservationCalendarScreen({
             {onManageServices ? (
               <Pressable style={styles.manageStaffButton} onPress={onManageServices} testID="manage-services-button">
                 <Text style={styles.manageStaffButtonText}>서비스 관리</Text>
+              </Pressable>
+            ) : null}
+            {onManageCustomers ? (
+              <Pressable style={styles.manageStaffButton} onPress={onManageCustomers} testID="manage-customers-button">
+                <Text style={styles.manageStaffButtonText}>고객</Text>
               </Pressable>
             ) : null}
             {onManageStaff ? (
