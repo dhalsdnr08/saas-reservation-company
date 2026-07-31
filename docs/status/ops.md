@@ -16,3 +16,5 @@
 - [2026-07-29] [운영] 완료 - 일일 보고서 작성, 다음 기능 제안 완료 (관련 파일: outbox/daily-report-2026-07-29.md, topic/next-feature-suggestion.md)
 - [2026-07-30] [운영] 이상 상황 - `inbox/legal-request-2026-07-29.md`(직원 초대 개인정보, 07-29 배치 회신 이후 신규 작성분)가 오늘까지 미회신입니다. Supabase 실 DB 검증 부채도 마이그레이션 0001~0006 전체로 확대되며 4일째 미해소입니다. Slack 커넥터 미연결로 요약 전송 생략함.
 - [2026-07-30] [운영] 완료 - 일일 보고서 작성, 다음 기능 제안 완료 (관련 파일: outbox/daily-report-2026-07-30.md, topic/next-feature-suggestion.md)
+- [2026-07-31] [운영] 이상 상황 - 실 Supabase DB가 사실상 동작 불능임을 개발 부서 감사로 신규 확정(`shops`/`reservations`/`notification_queue` GRANT 누락, `staff`/`services` 테이블 미적용) — 개발 샌드박스 권한으로는 해소 불가하여 사람의 대시보드 개입이 필요한 블로커입니다. 법무 회신도 2건(`inbox/legal-request-2026-07-29.md` 3일째, `inbox/legal-request-2026-07-31.md` 신규)으로 누적되어 미회신입니다. Slack 커넥터 미연결로 요약 전송 생략함.
+- [2026-07-31] [운영] 완료 - 일일 보고서 작성, 다음 기능 제안 완료 (관련 파일: outbox/daily-report-2026-07-31.md, topic/next-feature-suggestion.md)
