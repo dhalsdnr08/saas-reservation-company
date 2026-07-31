@@ -1,0 +1,122 @@
+<svg width="820" height="900" viewBox="0 0 820 900" xmlns="http://www.w3.org/2000/svg" font-family="'Apple SD Gothic Neo','Pretendard',sans-serif">
+  <rect x="0" y="0" width="820" height="900" fill="#F1F0EC" />
+
+  <!-- ============ Panel A: HomeDashboardScreen + BottomTabBar ============ -->
+  <text x="24" y="28" font-size="13" font-weight="700" fill="#4A4E68">A. 홈 화면(HomeDashboardScreen) + 하단 탭바 (활성 탭: 홈)</text>
+  <rect x="24" y="40" width="360" height="820" rx="28" fill="#FBF9F6" stroke="#E4E1DA" stroke-width="1.5" />
+
+  <!-- header -->
+  <text x="52" y="78" font-size="12" fill="#4A4E68">코너스킨케어</text>
+  <text x="52" y="106" font-size="25" font-weight="700" fill="#1B1F3B" letter-spacing="-0.3">오늘도 좋은 하루예요</text>
+
+  <!-- today summary card -->
+  <rect x="52" y="126" width="304" height="112" rx="14" fill="#FFFFFF" stroke="#E4E1DA" />
+  <text x="72" y="188" font-size="36" font-weight="700" fill="#1B1F3B">8</text>
+  <text x="72" y="210" font-size="12" fill="#4A4E68">오늘 예약</text>
+  <rect x="220" y="140" width="118" height="22" rx="11" fill="#FFF3E9" />
+  <text x="279" y="155" font-size="11" font-weight="600" fill="#FF8A3D" text-anchor="middle">대기 3</text>
+  <rect x="220" y="168" width="118" height="22" rx="11" fill="#EAF6EE" />
+  <text x="279" y="183" font-size="11" font-weight="600" fill="#3E8E5C" text-anchor="middle">확정 4</text>
+  <rect x="220" y="196" width="118" height="22" rx="11" fill="#F1F0EC" />
+  <text x="279" y="211" font-size="11" font-weight="600" fill="#8A8D9E" text-anchor="middle">취소 1</text>
+  <text x="356" y="234" font-size="10" fill="#8A8D9E" text-anchor="end">탭 → 캘린더 탭(오늘)</text>
+
+  <!-- quick stats row -->
+  <rect x="52" y="252" width="94" height="64" rx="12" fill="#FFFFFF" stroke="#E4E1DA" />
+  <text x="99" y="282" font-size="18" font-weight="700" fill="#1B1F3B" text-anchor="middle">24</text>
+  <text x="99" y="300" font-size="10" fill="#4A4E68" text-anchor="middle">이번 주 예약</text>
+
+  <rect x="154" y="252" width="94" height="64" rx="12" fill="#FFFFFF" stroke="#E4E1DA" />
+  <text x="201" y="282" font-size="18" font-weight="700" fill="#1B1F3B" text-anchor="middle">5</text>
+  <text x="201" y="300" font-size="10" fill="#4A4E68" text-anchor="middle">신규 고객</text>
+
+  <rect x="256" y="252" width="100" height="64" rx="12" fill="#FFFFFF" stroke="#E4E1DA" />
+  <text x="306" y="282" font-size="18" font-weight="700" fill="#1B1F3B" text-anchor="middle">3</text>
+  <text x="306" y="300" font-size="10" fill="#4A4E68" text-anchor="middle">미확정</text>
+
+  <!-- quick action buttons -->
+  <rect x="52" y="336" width="98" height="40" rx="20" fill="none" stroke="#FF8A3D" stroke-width="1.5" />
+  <text x="101" y="361" font-size="11" font-weight="600" fill="#FF8A3D" text-anchor="middle">+ 새 예약</text>
+  <rect x="158" y="336" width="98" height="40" rx="20" fill="none" stroke="#FF8A3D" stroke-width="1.5" />
+  <text x="207" y="361" font-size="11" font-weight="600" fill="#FF8A3D" text-anchor="middle">+ 서비스 등록</text>
+  <rect x="264" y="336" width="92" height="40" rx="20" fill="none" stroke="#FF8A3D" stroke-width="1.5" />
+  <text x="310" y="361" font-size="11" font-weight="600" fill="#FF8A3D" text-anchor="middle">직원 초대</text>
+
+  <!-- recent notifications preview -->
+  <text x="52" y="410" font-size="14" font-weight="700" fill="#1B1F3B">최근 알림</text>
+  <text x="356" y="410" font-size="11" font-weight="600" fill="#FF8A3D" text-anchor="end">모두 보기 ›</text>
+  <rect x="52" y="422" width="304" height="100" rx="14" fill="#FFFFFF" stroke="#E4E1DA" />
+  <rect x="68" y="436" width="44" height="18" rx="9" fill="#FFF3E9" />
+  <text x="90" y="449" font-size="9" font-weight="600" fill="#FF8A3D" text-anchor="middle">신규</text>
+  <text x="320" y="449" font-size="10" fill="#8A8D9E" text-anchor="end">14:32</text>
+  <text x="68" y="468" font-size="12" fill="#1B1F3B">홍길동 · 커트 예약이 접수됐어요</text>
+  <line x1="68" y1="480" x2="340" y2="480" stroke="#E4E1DA" />
+  <rect x="68" y="490" width="52" height="18" rx="9" fill="none" stroke="#1B1F3B" stroke-width="1.2" />
+  <text x="94" y="503" font-size="9" font-weight="600" fill="#1B1F3B" text-anchor="middle">일정변경</text>
+  <text x="320" y="503" font-size="10" fill="#8A8D9E" text-anchor="end">13:05</text>
+  <text x="68" y="512" font-size="9" fill="#4A4E68"> </text>
+
+  <!-- bottom tab bar -->
+  <line x1="24" y1="798" x2="384" y2="798" stroke="#E4E1DA" />
+  <rect x="24" y="798" width="360" height="62" fill="#FFFFFF" />
+
+  <!-- tab: 홈 (active) -->
+  <rect x="46" y="798" width="32" height="4" rx="2" fill="#FF8A3D" />
+  <path d="M62 818 l-14 12 v18 h10 v-12 h8 v12 h10 v-18 z" fill="none" stroke="#1B1F3B" stroke-width="2" stroke-linejoin="round" />
+  <text x="62" y="854" font-size="10" font-weight="600" fill="#1B1F3B" text-anchor="middle">홈</text>
+
+  <!-- tab: 캘린더 -->
+  <rect x="122" y="822" width="20" height="18" rx="3" fill="none" stroke="#8A8D9E" stroke-width="2" />
+  <line x1="122" y1="828" x2="142" y2="828" stroke="#8A8D9E" stroke-width="2" />
+  <text x="132" y="854" font-size="10" fill="#8A8D9E" text-anchor="middle">캘린더</text>
+
+  <!-- tab: 고객 -->
+  <circle cx="204" cy="826" r="6" fill="none" stroke="#8A8D9E" stroke-width="2" />
+  <path d="M192 842 q12 -12 24 0" fill="none" stroke="#8A8D9E" stroke-width="2" stroke-linecap="round" />
+  <text x="204" y="854" font-size="10" fill="#8A8D9E" text-anchor="middle">고객</text>
+
+  <!-- tab: 알림 (with unread badge) -->
+  <path d="M274 822 q0 -8 8 -8 q8 0 8 8 v8 l4 6 h-24 l4 -6 z" fill="none" stroke="#8A8D9E" stroke-width="2" stroke-linejoin="round" />
+  <circle cx="292" cy="818" r="7" fill="#FF8A3D" />
+  <text x="292" y="821" font-size="8" font-weight="700" fill="#FFFFFF" text-anchor="middle">3</text>
+  <text x="282" y="854" font-size="10" fill="#8A8D9E" text-anchor="middle">알림</text>
+
+  <!-- tab: 설정 -->
+  <circle cx="352" cy="828" r="9" fill="none" stroke="#8A8D9E" stroke-width="2" />
+  <circle cx="352" cy="828" r="3" fill="none" stroke="#8A8D9E" stroke-width="1.5" />
+  <text x="352" y="854" font-size="10" fill="#8A8D9E" text-anchor="middle">설정</text>
+
+  <!-- ============ Panel B: Tab item states zoom ============ -->
+  <text x="420" y="28" font-size="13" font-weight="700" fill="#4A4E68">B. 탭 아이템 상태 확대</text>
+  <rect x="420" y="40" width="360" height="150" rx="16" fill="#FBF9F6" stroke="#E4E1DA" />
+
+  <text x="440" y="66" font-size="11" font-weight="600" fill="#4A4E68">비활성</text>
+  <rect x="440" y="80" width="80" height="64" rx="10" fill="#FFFFFF" stroke="#E4E1DA" />
+  <rect x="464" y="98" width="20" height="18" rx="3" fill="none" stroke="#8A8D9E" stroke-width="2" />
+  <text x="480" y="134" font-size="10" fill="#8A8D9E" text-anchor="middle">캘린더</text>
+
+  <text x="560" y="66" font-size="11" font-weight="600" fill="#4A4E68">활성 (선택됨)</text>
+  <rect x="560" y="80" width="80" height="64" rx="10" fill="#FFFFFF" stroke="#E4E1DA" />
+  <rect x="584" y="80" width="32" height="4" rx="2" fill="#FF8A3D" />
+  <rect x="584" y="98" width="20" height="18" rx="3" fill="none" stroke="#1B1F3B" stroke-width="2" />
+  <text x="600" y="134" font-size="10" font-weight="600" fill="#1B1F3B" text-anchor="middle">캘린더</text>
+
+  <text x="440" y="168" font-size="10" fill="#4A4E68">색: 아이콘/라벨 ink.400 → ink.900, 상단 4px accent 인디케이터 바 추가</text>
+
+  <rect x="420" y="204" width="360" height="90" rx="16" fill="#FBF9F6" stroke="#E4E1DA" />
+  <text x="440" y="228" font-size="11" font-weight="600" fill="#4A4E68">알림 탭 — 안읽음 배지</text>
+  <path d="M470 250 q0 -8 8 -8 q8 0 8 8 v8 l4 6 h-24 l4 -6 z" fill="none" stroke="#8A8D9E" stroke-width="2" stroke-linejoin="round" />
+  <circle cx="490" cy="246" r="8" fill="#FF8A3D" />
+  <text x="490" y="249" font-size="9" font-weight="700" fill="#FFFFFF" text-anchor="middle">9+</text>
+  <text x="440" y="278" font-size="10" fill="#4A4E68">코럴 원형, 9개 초과 시 "9+" — 기존 헤더 unreadBadge 스타일 그대로 좌표만 이전</text>
+
+  <text x="420" y="320" font-size="12" font-weight="700" fill="#1B1F3B">비활성/활성 색 규칙 — docs/design-system.md 4-1절과 동일한 원칙</text>
+  <text x="420" y="340" font-size="11" fill="#4A4E68">"진행"(ink.900)과 "선택/포인트"(accent)를 분리 — 탭 활성 상태는 상시 상태이므로</text>
+  <text x="420" y="358" font-size="11" fill="#4A4E68">accent를 배경/텍스트에 쓰지 않고 인디케이터 바로만 절제해서 사용.</text>
+
+  <!-- legend -->
+  <text x="420" y="400" font-size="12" font-weight="700" fill="#1B1F3B">색 범례</text>
+  <rect x="420" y="412" width="14" height="14" rx="3" fill="#1B1F3B" /><text x="440" y="423" font-size="10" fill="#4A4E68">ink.900 — 활성 아이콘/라벨</text>
+  <rect x="420" y="432" width="14" height="14" rx="3" fill="#8A8D9E" /><text x="440" y="443" font-size="10" fill="#4A4E68">ink.400 — 비활성 아이콘/라벨</text>
+  <rect x="420" y="452" width="14" height="14" rx="3" fill="#FF8A3D" /><text x="440" y="463" font-size="10" fill="#4A4E68">accent — 인디케이터 바 / 안읽음 배지</text>
+</svg>
