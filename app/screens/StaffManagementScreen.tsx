@@ -44,7 +44,7 @@ export default function StaffManagementScreen({ shop, onBack }: StaffManagementS
     <View style={styles.flex}>
       <View style={styles.header}>
         <Pressable onPress={onBack} testID="staff-management-back" hitSlop={12}>
-          <Text style={styles.backButtonText}>‹ 예약 캘린더</Text>
+          <Text style={styles.backButtonText}>‹ 설정</Text>
         </Pressable>
         <Text style={styles.headerTitle}>직원 관리</Text>
         <Text style={styles.shopName}>{shop.name}</Text>

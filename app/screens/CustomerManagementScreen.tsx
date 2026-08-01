@@ -18,10 +18,9 @@ const STATUS_LABEL: Record<ReservationStatus, string> = {
 
 interface CustomerManagementScreenProps {
   shop: Shop;
-  onBack: () => void;
 }
 
-export default function CustomerManagementScreen({ shop, onBack }: CustomerManagementScreenProps) {
+export default function CustomerManagementScreen({ shop }: CustomerManagementScreenProps) {
   const { customers, listStatus, listErrorMessage, searchQuery, selectedKey, fetchCustomers, setSearchQuery, selectCustomer } =
     useCustomerManagementStore();
 
@@ -45,9 +44,6 @@ export default function CustomerManagementScreen({ shop, onBack }: CustomerManag
   return (
     <View style={styles.flex}>
       <View style={styles.header}>
-        <Pressable onPress={onBack} testID="customer-management-back" hitSlop={12}>
-          <Text style={styles.backButtonText}>‹ 예약 캘린더</Text>
-        </Pressable>
         <Text style={styles.headerTitle}>고객 관리</Text>
         <Text style={styles.shopName}>{shop.name}</Text>
       </View>

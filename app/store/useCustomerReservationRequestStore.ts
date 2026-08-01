@@ -3,7 +3,7 @@ import { combineDateAndTime, shiftDateKey, todayDateKey } from '../lib/date';
 import { supabase } from '../lib/supabase';
 import { ReservationSlot } from '../types/reservation';
 import { PublicService } from '../types/service';
-import { Shop } from '../types/shop';
+import { ShopPublicProfile } from '../types/shop';
 
 type ShopProfileStatus = 'idle' | 'loading' | 'ready' | 'error';
 type ServicesStatus = 'idle' | 'loading' | 'ready' | 'error';
@@ -18,7 +18,7 @@ interface CustomerReservationRequestState {
   step: CustomerReservationStep;
 
   shopProfileStatus: ShopProfileStatus;
-  shopProfile: Shop | null;
+  shopProfile: ShopPublicProfile | null;
   shopProfileError: string | null;
 
   serviceOptions: PublicService[];
@@ -59,7 +59,7 @@ const initialState = {
   step: 1 as CustomerReservationStep,
 
   shopProfileStatus: 'idle' as ShopProfileStatus,
-  shopProfile: null as Shop | null,
+  shopProfile: null as ShopPublicProfile | null,
   shopProfileError: null as string | null,
 
   serviceOptions: [] as PublicService[],
