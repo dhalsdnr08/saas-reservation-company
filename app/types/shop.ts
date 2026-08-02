@@ -29,3 +29,10 @@ export interface Shop {
   address?: string | null;
   description?: string | null;
 }
+
+// shop_public_profiles 뷰(0003) 대응 — 비로그인 고객에게 공개되는 필드만 포함(연락처/주소 등 제외).
+export interface ShopPublicProfile {
+  id: string;
+  name: string;
+  category: ShopCategory;
+}

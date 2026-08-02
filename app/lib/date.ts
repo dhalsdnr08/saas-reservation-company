@@ -25,6 +25,16 @@ export function shiftDateKey(dateKey: string, days: number): string {
   return toDateKey(date);
 }
 
+// 이번 주 월요일 날짜키를 반환한다 (홈 대시보드의 "이번 주" 통계 범위 기준, 월요일 시작).
+export function startOfWeekDateKey(dateKey: string): string {
+  const [y, m, d] = dateKey.split('-').map(Number);
+  const date = new Date(y, m - 1, d);
+  const day = date.getDay(); // 0=일 ... 6=토
+  const diffToMonday = day === 0 ? 6 : day - 1;
+  date.setDate(date.getDate() - diffToMonday);
+  return toDateKey(date);
+}
+
 export function combineDateAndTime(dateKey: string, time: string): Date {
   const [y, m, d] = dateKey.split('-').map(Number);
   const [hh, mm] = time.split(':').map(Number);
