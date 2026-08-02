@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { FlatList, StyleSheet, Text, View, Pressable } from 'react-native';
+import { FlatList, StyleSheet, Text, View } from 'react-native';
 import StatusBadge from '../components/StatusBadge';
 import { formatDateTimeShort } from '../lib/date';
 import { NOTIFICATION_EVENT_LABEL, NOTIFICATION_EVENT_TONE } from '../lib/notificationMessage';
@@ -12,10 +12,9 @@ import { typography } from '../theme/typography';
 
 interface NotificationInboxScreenProps {
   shop: Shop;
-  onBack: () => void;
 }
 
-export default function NotificationInboxScreen({ shop, onBack }: NotificationInboxScreenProps) {
+export default function NotificationInboxScreen({ shop }: NotificationInboxScreenProps) {
   const { items, pollErrorMessage, markAllRead } = useNotificationInboxStore();
 
   // 이 화면을 열람하는 것 자체가 "확인함" 처리다. 인앱 알림함은 서버에 읽음 상태를 저장하지 않는
@@ -27,9 +26,6 @@ export default function NotificationInboxScreen({ shop, onBack }: NotificationIn
   return (
     <View style={styles.flex}>
       <View style={styles.header}>
-        <Pressable onPress={onBack} testID="notification-inbox-back" hitSlop={12}>
-          <Text style={styles.backButtonText}>‹ 예약 캘린더</Text>
-        </Pressable>
         <Text style={styles.headerTitle}>알림</Text>
         <Text style={styles.shopName}>{shop.name}</Text>
       </View>
@@ -79,10 +75,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.xxl - 4,
     paddingBottom: spacing.md,
     gap: spacing.xs,
-  },
-  backButtonText: {
-    fontSize: typography.caption.fontSize + 1,
-    color: colors.ink600,
   },
   headerTitle: {
     fontSize: typography.display.fontSize,
