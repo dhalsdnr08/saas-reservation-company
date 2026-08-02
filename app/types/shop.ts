@@ -25,4 +25,7 @@ export interface Shop {
   id: string;
   name: string;
   category: ShopCategory;
+  phone?: string | null;
+  address?: string | null;
+  description?: string | null;
 }
