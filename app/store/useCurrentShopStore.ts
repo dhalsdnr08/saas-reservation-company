@@ -52,7 +52,7 @@ export const useCurrentShopStore = create<CurrentShopState>((set) => ({
 
     const { data: ownedShop, error: ownedShopError } = await supabase
       .from('shops')
-      .select('id,name,category')
+      .select('id,name,category,phone,address,description')
       .eq('owner_user_id', currentUserId)
       .order('created_at', { ascending: true })
       .limit(1)
@@ -93,7 +93,7 @@ export const useCurrentShopStore = create<CurrentShopState>((set) => ({
 
     const { data: staffShop, error: staffShopError } = await supabase
       .from('shops')
-      .select('id,name,category')
+      .select('id,name,category,phone,address,description')
       .eq('id', staffRow.shop_id)
       .maybeSingle();
 
