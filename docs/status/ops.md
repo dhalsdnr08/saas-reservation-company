@@ -18,3 +18,5 @@
 - [2026-07-30] [운영] 완료 - 일일 보고서 작성, 다음 기능 제안 완료 (관련 파일: outbox/daily-report-2026-07-30.md, topic/next-feature-suggestion.md)
 - [2026-07-31] [운영] 이상 상황 - 실 Supabase DB가 사실상 동작 불능임을 개발 부서 감사로 신규 확정(`shops`/`reservations`/`notification_queue` GRANT 누락, `staff`/`services` 테이블 미적용) — 개발 샌드박스 권한으로는 해소 불가하여 사람의 대시보드 개입이 필요한 블로커입니다. 법무 회신도 2건(`inbox/legal-request-2026-07-29.md` 3일째, `inbox/legal-request-2026-07-31.md` 신규)으로 누적되어 미회신입니다. Slack 커넥터 미연결로 요약 전송 생략함.
 - [2026-07-31] [운영] 완료 - 일일 보고서 작성, 다음 기능 제안 완료 (관련 파일: outbox/daily-report-2026-07-31.md, topic/next-feature-suggestion.md)
+- [2026-08-02] [운영] 이상 상황 - `docs/status/` 아래 7개 부서 파일 모두 2026-08-01·08-02자 기록이 없고 git 히스토리상으로도 08-01 이후 신규 작업 커밋이 없어, 부서별 Routine이 이틀째 실행되지 않은 것으로 보입니다(사람 확인 필요). 이로 인해 실 Supabase DB 블로커(GRANT 누락/테이블 미적용)와 법무 회신 2건(`inbox/legal-request-2026-07-29.md` 5일째, `inbox/legal-request-2026-07-31.md` 3일째)이 07-31 상태 그대로 방치되고 있습니다. Slack 커넥터 미연결로 요약 전송 생략함.
+- [2026-08-02] [운영] 완료 - 일일 보고서 작성, 다음 기능 제안 완료 (관련 파일: outbox/daily-report-2026-08-02.md, topic/next-feature-suggestion.md)
