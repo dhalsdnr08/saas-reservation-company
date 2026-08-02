@@ -1,58 +1,58 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { SHOP_CATEGORY_OPTIONS, Shop } from '../types/shop';
 import { ShopRole } from '../store/useCurrentShopStore';
+import { SHOP_CATEGORY_OPTIONS, Shop } from '../types/shop';
 import { colors } from '../theme/colors';
 import { spacing } from '../theme/spacing';
 import { typography } from '../theme/typography';
 
-const CATEGORY_LABEL = Object.fromEntries(SHOP_CATEGORY_OPTIONS.map((option) => [option.value, option.label]));
-const APP_VERSION = '1.0.0';
+export type SettingsSubView = 'shopInfo' | 'staff' | 'services' | 'sms';
 
 interface SettingsScreenProps {
   shop: Shop;
   role: ShopRole;
-  onOpenShopInfo: () => void;
-  onOpenStaff: () => void;
-  onOpenServices: () => void;
+  onSelect: (view: SettingsSubView) => void;
 }
 
-export default function SettingsScreen({ shop, role, onOpenShopInfo, onOpenStaff, onOpenServices }: SettingsScreenProps) {
+export default function SettingsScreen({ shop, role, onSelect }: SettingsScreenProps) {
+  const categoryLabel = SHOP_CATEGORY_OPTIONS.find((option) => option.value === shop.category)?.label ?? shop.category;
+
   return (
-    <View style={styles.flex}>
+    <View style={styles.flex} testID="settings-screen">
       <View style={styles.header}>
         <Text style={styles.headerTitle}>설정</Text>
         <Text style={styles.shopName}>{shop.name}</Text>
       </View>
 
-      <View style={styles.body}>
-        <SectionLabel label="샵" />
-        <SettingsRow
-          label="샵 정보"
-          subtitle={`${shop.name} · ${CATEGORY_LABEL[shop.category] ?? shop.category}`}
-          onPress={onOpenShopInfo}
-          testID="settings-row-shop-info"
-        />
+      <View style={styles.sectionLabelWrap}>
+        <Text style={styles.sectionLabel}>샵</Text>
+      </View>
+      <SettingsRow
+        label="샵 정보"
+        subtitle={`${shop.name} · ${categoryLabel}`}
+        onPress={() => onSelect('shopInfo')}
+        testID="settings-row-shop-info"
+      />
 
-        {role === 'owner' ? (
-          <>
-            <SectionLabel label="운영" />
-            <SettingsRow label="직원 관리" onPress={onOpenStaff} testID="settings-row-staff" />
-            <SettingsRow label="서비스 관리" onPress={onOpenServices} testID="settings-row-services" />
-          </>
-        ) : null}
+      {role === 'owner' ? (
+        <>
+          <View style={styles.sectionLabelWrap}>
+            <Text style={styles.sectionLabel}>운영</Text>
+          </View>
+          <SettingsRow label="직원 관리" onPress={() => onSelect('staff')} testID="settings-row-staff" />
+          <SettingsRow label="서비스 관리" onPress={() => onSelect('services')} testID="settings-row-services" />
+          <SettingsRow label="문자 자동발송 설정" onPress={() => onSelect('sms')} testID="settings-row-sms" />
+        </>
+      ) : null}
 
-        <SectionLabel label="기타" />
-        <View style={styles.row} testID="settings-row-version">
-          <Text style={styles.rowLabel}>버전 정보</Text>
-          <Text style={styles.rowVersion}>{APP_VERSION}</Text>
-        </View>
+      <View style={styles.sectionLabelWrap}>
+        <Text style={styles.sectionLabel}>기타</Text>
+      </View>
+      <View style={styles.infoRow} testID="settings-row-version">
+        <Text style={styles.infoRowLabel}>버전 정보</Text>
+        <Text style={styles.infoRowValue}>1.0.0</Text>
       </View>
     </View>
   );
-}
-
-function SectionLabel({ label }: { label: string }) {
-  return <Text style={styles.sectionLabel}>{label}</Text>;
 }
 
 interface SettingsRowProps {
@@ -65,7 +65,7 @@ interface SettingsRowProps {
 function SettingsRow({ label, subtitle, onPress, testID }: SettingsRowProps) {
   return (
     <Pressable style={styles.row} onPress={onPress} testID={testID}>
-      <View style={styles.rowTextGroup}>
+      <View style={styles.rowTextWrap}>
         <Text style={styles.rowLabel}>{label}</Text>
         {subtitle ? <Text style={styles.rowSubtitle}>{subtitle}</Text> : null}
       </View>
@@ -95,26 +95,27 @@ const styles = StyleSheet.create({
     fontSize: typography.body.fontSize,
     color: colors.ink600,
   },
-  body: {
+  sectionLabelWrap: {
     paddingHorizontal: spacing.xxl - 4,
+    paddingTop: spacing.lg,
+    paddingBottom: spacing.xs,
   },
   sectionLabel: {
     fontSize: typography.micro.fontSize,
     color: colors.ink400,
     fontWeight: '600',
-    marginTop: spacing.lg,
-    marginBottom: spacing.xs,
   },
   row: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     minHeight: 52,
-    paddingVertical: spacing.sm,
+    paddingHorizontal: spacing.xxl - 4,
+    paddingVertical: spacing.md,
     borderBottomWidth: 1,
     borderBottomColor: colors.border,
   },
-  rowTextGroup: {
+  rowTextWrap: {
     gap: 2,
   },
   rowLabel: {
@@ -125,12 +126,26 @@ const styles = StyleSheet.create({
     fontSize: typography.caption.fontSize,
     color: colors.ink600,
   },
-  rowVersion: {
-    fontSize: typography.caption.fontSize + 1,
-    color: colors.ink400,
-  },
   chevron: {
     fontSize: typography.title.fontSize,
+    color: colors.ink400,
+  },
+  infoRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    minHeight: 52,
+    paddingHorizontal: spacing.xxl - 4,
+    paddingVertical: spacing.md,
+    borderBottomWidth: 1,
+    borderBottomColor: colors.border,
+  },
+  infoRowLabel: {
+    fontSize: typography.body.fontSize,
+    color: colors.ink900,
+  },
+  infoRowValue: {
+    fontSize: typography.caption.fontSize + 1,
     color: colors.ink400,
   },
 });

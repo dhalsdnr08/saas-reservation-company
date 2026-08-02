@@ -62,3 +62,15 @@ export function formatDateTimeShort(iso: string): string {
 export function formatDateTimeRangeShort(startIso: string, endIso: string): string {
   return `${formatDateTimeShort(startIso)} - ${formatTime(endIso)}`;
 }
+
+// 이번 주(월요일 시작) 범위를 [시작일, 다음주 시작일) 형태로 반환한다. 홈 대시보드의 주간 통계용.
+export function currentWeekRangeKeys(dateKey: string = todayDateKey()): [string, string] {
+  const [y, m, d] = dateKey.split('-').map(Number);
+  const date = new Date(y, m - 1, d);
+  const isoWeekday = (date.getDay() + 6) % 7; // 월요일=0 ... 일요일=6
+  const start = new Date(date);
+  start.setDate(date.getDate() - isoWeekday);
+  const end = new Date(start);
+  end.setDate(start.getDate() + 7);
+  return [toDateKey(start), toDateKey(end)];
+}

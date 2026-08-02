@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, Linking, Pressable, StyleSheet, Text, View } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
-import BottomTabBar, { TabName } from './components/BottomTabBar';
+import BottomTabBar, { MainTab } from './components/BottomTabBar';
 import { todayDateKey } from './lib/date';
 import { extractShopIdFromUrl, extractStaffInviteCodeFromUrl } from './lib/route';
 import CustomerManagementScreen from './screens/CustomerManagementScreen';
@@ -10,24 +10,23 @@ import HomeDashboardScreen from './screens/HomeDashboardScreen';
 import NotificationInboxScreen from './screens/NotificationInboxScreen';
 import ReservationCalendarScreen from './screens/ReservationCalendarScreen';
 import ServiceCatalogScreen from './screens/ServiceCatalogScreen';
-import SettingsScreen from './screens/SettingsScreen';
+import SettingsScreen, { SettingsSubView } from './screens/SettingsScreen';
 import ShopInfoScreen from './screens/ShopInfoScreen';
 import ShopOnboardingScreen from './screens/ShopOnboardingScreen';
+import SmsSettingsScreen from './screens/SmsSettingsScreen';
 import StaffInviteAcceptScreen from './screens/StaffInviteAcceptScreen';
 import StaffManagementScreen from './screens/StaffManagementScreen';
 import { useCurrentShopStore } from './store/useCurrentShopStore';
 import { useNotificationInboxStore } from './store/useNotificationInboxStore';
 import { useReservationCalendarStore } from './store/useReservationCalendarStore';
-
-// 설정 탭은 메뉴 목록 -> 하위 화면(샵 정보/직원 관리/서비스 관리)의 2단 구조를 갖는다
-// (docs/design-system.md 5-2절: 탭 화면은 뒤로가기 없이 진입, 그 안의 서브 화면만 뒤로가기를 갖는다).
-type SettingsSubView = 'menu' | 'shopInfo' | 'staff' | 'services';
+import { useServiceCatalogStore } from './store/useServiceCatalogStore';
+import { useStaffManagementStore } from './store/useStaffManagementStore';
 
 export default function App() {
-  const { status, shop, role, staffId, errorMessage, loadCurrentShop, setShop, updateShop } = useCurrentShopStore();
+  const { status, shop, role, staffId, errorMessage, loadCurrentShop, setShop } = useCurrentShopStore();
   const { startPolling, stopPolling, unreadCount } = useNotificationInboxStore();
-  const [activeTab, setActiveTab] = useState<TabName>('home');
-  const [settingsSubView, setSettingsSubView] = useState<SettingsSubView>('menu');
+  const [mainTab, setMainTab] = useState<MainTab>('home');
+  const [settingsSubView, setSettingsSubView] = useState<SettingsSubView | 'menu'>('menu');
 
   // 알림 큐 소비(폴링)는 어떤 탭을 보고 있는지와 무관하게 샵이 확정되는 즉시 시작해서,
   // 오너/직원이 어느 탭에 있든 백그라운드에서 계속 큐를 소비한다(동기 발송 없이).
@@ -40,7 +39,7 @@ export default function App() {
   }, [shop?.id]);
 
   // 고객용 예약 신청 링크(?shop_id=... 또는 /reserve/{shop_id})나 직원 초대 링크(?staff_invite=...)로
-  // 들어온 경우 운영자 온보딩/탭 내비게이션 대신 각각의 전용 화면을 바로 보여준다.
+  // 들어온 경우 운영자 온보딩/캘린더 대신 각각의 전용 화면을 바로 보여준다.
   // undefined = 아직 초기 URL을 확인하지 못함, null = 해당 링크 아님(운영자/직원 일반 흐름).
   const [customerShopId, setCustomerShopId] = useState<string | null | undefined>(undefined);
   const [staffInviteCode, setStaffInviteCode] = useState<string | null | undefined>(undefined);
@@ -57,6 +56,41 @@ export default function App() {
       loadCurrentShop();
     }
   }, [customerShopId, staffInviteCode, loadCurrentShop]);
+
+  // 하단 탭바에서 "설정" 탭을 직접 눌렀을 때는 항상 메뉴 목록으로 돌아간다.
+  // (홈 화면의 빠른 액션이 설정 하위 화면으로 바로 이동할 때는 이 핸들러를 거치지 않는다.)
+  const handleTabChange = (tab: MainTab) => {
+    setMainTab(tab);
+    if (tab === 'settings') setSettingsSubView('menu');
+  };
+
+  const goToCalendarToday = () => {
+    useReservationCalendarStore.getState().setSelectedDate(todayDateKey());
+    setMainTab('calendar');
+  };
+
+  const goToCalendarNewReservation = () => {
+    const calendarStore = useReservationCalendarStore.getState();
+    calendarStore.setSelectedDate(todayDateKey());
+    if (!calendarStore.formVisible) calendarStore.toggleForm();
+    setMainTab('calendar');
+  };
+
+  const goToServices = () => {
+    const serviceStore = useServiceCatalogStore.getState();
+    if (!serviceStore.formVisible) serviceStore.toggleForm();
+    setSettingsSubView('services');
+    setMainTab('settings');
+  };
+
+  const goToInviteStaff = () => {
+    const staffStore = useStaffManagementStore.getState();
+    if (!staffStore.formVisible) staffStore.toggleForm();
+    setSettingsSubView('staff');
+    setMainTab('settings');
+  };
+
+  const goToNotifications = () => setMainTab('notifications');
 
   if (customerShopId === undefined || staffInviteCode === undefined) {
     return (
@@ -90,32 +124,7 @@ export default function App() {
     );
   }
 
-  function selectTab(tab: TabName) {
-    setActiveTab(tab);
-    if (tab === 'settings') setSettingsSubView('menu');
-  }
-
-  function goToSettingsSubView(subView: SettingsSubView) {
-    setSettingsSubView(subView);
-    setActiveTab('settings');
-  }
-
-  // 홈 대시보드의 "오늘 예약 요약 카드"/빈 상태 액션: 캘린더 탭으로 이동하며 오늘 날짜를 선택 상태로 되돌린다.
-  function goToCalendarToday() {
-    useReservationCalendarStore.getState().setSelectedDate(todayDateKey());
-    setActiveTab('calendar');
-  }
-
-  // 홈 대시보드의 "+ 새 예약" 빠른 액션: 오늘 날짜로 이동 + 예약 등록 폼을 바로 연다.
-  function goToNewReservation() {
-    const reservationStore = useReservationCalendarStore.getState();
-    reservationStore.setSelectedDate(todayDateKey());
-    reservationStore.openForm();
-    setActiveTab('calendar');
-  }
-
   let content;
-  let showTabBar = false;
 
   if (status === 'idle' || status === 'loading') {
     content = (
@@ -135,79 +144,75 @@ export default function App() {
   } else if (!shop) {
     content = <ShopOnboardingScreen onShopCreated={setShop} />;
   } else {
-    showTabBar = true;
-    const effectiveRole = role ?? 'owner';
+    const currentRole = role ?? 'owner';
 
-    if (activeTab === 'home') {
-      content = (
+    let tabContent;
+    if (mainTab === 'home') {
+      tabContent = (
         <HomeDashboardScreen
           shop={shop}
-          role={effectiveRole}
-          onOpenCalendarToday={goToCalendarToday}
-          onOpenNewReservation={goToNewReservation}
-          onOpenServices={() => goToSettingsSubView('services')}
-          onOpenStaffInvite={() => goToSettingsSubView('staff')}
-          onOpenNotifications={() => setActiveTab('notifications')}
+          role={currentRole}
+          onGoToCalendar={goToCalendarToday}
+          onGoToCalendarNewReservation={goToCalendarNewReservation}
+          onGoToServices={goToServices}
+          onInviteStaff={goToInviteStaff}
+          onGoToNotifications={goToNotifications}
         />
       );
-    } else if (activeTab === 'calendar') {
-      content = <ReservationCalendarScreen shop={shop} role={effectiveRole} staffId={staffId} />;
-    } else if (activeTab === 'customers') {
-      content = <CustomerManagementScreen shop={shop} />;
-    } else if (activeTab === 'notifications') {
-      content = <NotificationInboxScreen shop={shop} />;
+    } else if (mainTab === 'calendar') {
+      tabContent = <ReservationCalendarScreen shop={shop} role={currentRole} staffId={staffId} />;
+    } else if (mainTab === 'customers') {
+      tabContent = <CustomerManagementScreen shop={shop} />;
+    } else if (mainTab === 'notifications') {
+      tabContent = <NotificationInboxScreen shop={shop} />;
     } else if (settingsSubView === 'shopInfo') {
-      content = (
+      tabContent = (
         <ShopInfoScreen
           shop={shop}
-          role={effectiveRole}
+          role={currentRole}
           onBack={() => setSettingsSubView('menu')}
-          onUpdated={updateShop}
+          onShopUpdated={(fields) => setShop({ ...shop, ...fields })}
         />
       );
-    } else if (settingsSubView === 'staff' && effectiveRole === 'owner') {
-      content = <StaffManagementScreen shop={shop} onBack={() => setSettingsSubView('menu')} />;
-    } else if (settingsSubView === 'services' && effectiveRole === 'owner') {
-      content = <ServiceCatalogScreen shop={shop} onBack={() => setSettingsSubView('menu')} />;
+    } else if (settingsSubView === 'staff' && currentRole === 'owner') {
+      tabContent = <StaffManagementScreen shop={shop} onBack={() => setSettingsSubView('menu')} />;
+    } else if (settingsSubView === 'services' && currentRole === 'owner') {
+      tabContent = <ServiceCatalogScreen shop={shop} onBack={() => setSettingsSubView('menu')} />;
+    } else if (settingsSubView === 'sms' && currentRole === 'owner') {
+      tabContent = <SmsSettingsScreen onBack={() => setSettingsSubView('menu')} />;
     } else {
-      content = (
-        <SettingsScreen
-          shop={shop}
-          role={effectiveRole}
-          onOpenShopInfo={() => setSettingsSubView('shopInfo')}
-          onOpenStaff={() => setSettingsSubView('staff')}
-          onOpenServices={() => setSettingsSubView('services')}
-        />
-      );
+      tabContent = <SettingsScreen shop={shop} role={currentRole} onSelect={setSettingsSubView} />;
     }
+
+    content = (
+      <View style={styles.tabAppFlex}>
+        <View style={styles.tabContentArea}>{tabContent}</View>
+        <BottomTabBar active={mainTab} onChange={handleTabChange} unreadNotificationCount={unreadCount} />
+      </View>
+    );
   }
 
   return (
     <>
-      <View style={styles.appFlex}>
-        <View style={styles.screenArea}>{content}</View>
-        {showTabBar ? (
-          <BottomTabBar activeTab={activeTab} onSelectTab={selectTab} unreadNotificationCount={unreadCount} />
-        ) : null}
-      </View>
+      {content}
       <StatusBar style="auto" />
     </>
   );
 }
 
 const styles = StyleSheet.create({
-  appFlex: {
-    flex: 1,
-  },
-  screenArea: {
-    flex: 1,
-  },
   centered: {
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
     padding: 24,
     gap: 12,
+  },
+  tabAppFlex: {
+    flex: 1,
+  },
+  tabContentArea: {
+    flex: 1,
   },
   errorText: {
     color: '#d32f2f',

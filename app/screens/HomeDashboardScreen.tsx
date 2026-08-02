@@ -2,7 +2,7 @@ import { useEffect } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import StatusBadge from '../components/StatusBadge';
 import { formatDateTimeShort } from '../lib/date';
-import { NOTIFICATION_EVENT_LABEL, NOTIFICATION_EVENT_TONE } from '../lib/notificationMessage';
+import { NOTIFICATION_EVENT_TONE } from '../lib/notificationMessage';
 import { useHomeDashboardStore } from '../store/useHomeDashboardStore';
 import { useNotificationInboxStore } from '../store/useNotificationInboxStore';
 import { ShopRole } from '../store/useCurrentShopStore';
@@ -16,35 +16,34 @@ const RECENT_NOTIFICATIONS_LIMIT = 3;
 interface HomeDashboardScreenProps {
   shop: Shop;
   role: ShopRole;
-  onOpenCalendarToday: () => void;
-  onOpenNewReservation: () => void;
-  onOpenServices: () => void;
-  onOpenStaffInvite: () => void;
-  onOpenNotifications: () => void;
+  onGoToCalendar: () => void;
+  onGoToCalendarNewReservation: () => void;
+  onGoToServices: () => void;
+  onInviteStaff: () => void;
+  onGoToNotifications: () => void;
 }
 
 export default function HomeDashboardScreen({
   shop,
   role,
-  onOpenCalendarToday,
-  onOpenNewReservation,
-  onOpenServices,
-  onOpenStaffInvite,
-  onOpenNotifications,
+  onGoToCalendar,
+  onGoToCalendarNewReservation,
+  onGoToServices,
+  onInviteStaff,
+  onGoToNotifications,
 }: HomeDashboardScreenProps) {
-  const { status, errorMessage, summary, fetchSummary } = useHomeDashboardStore();
-  // 슬라이스는 선택자 안이 아니라 렌더 본문에서 한다 — 선택자가 매번 새 배열을 반환하면
-  // zustand의 참조 동등성 체크가 항상 "변경됨"으로 판단해 무한 리렌더 루프에 빠진다.
+  const { status, summary, fetchSummary } = useHomeDashboardStore();
   const notificationItems = useNotificationInboxStore((state) => state.items);
-  const recentNotifications = notificationItems.slice(0, RECENT_NOTIFICATIONS_LIMIT);
 
   useEffect(() => {
     fetchSummary(shop.id);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [shop.id]);
 
+  const recentNotifications = notificationItems.slice(0, RECENT_NOTIFICATIONS_LIMIT);
+
   return (
-    <ScrollView style={styles.flex} contentContainerStyle={styles.content}>
+    <ScrollView style={styles.flex} contentContainerStyle={styles.content} testID="home-dashboard-screen">
       <View style={styles.header}>
         <Text style={styles.shopName}>{shop.name}</Text>
         <Text style={styles.greeting}>오늘도 좋은 하루예요</Text>
@@ -52,58 +51,59 @@ export default function HomeDashboardScreen({
 
       {status === 'loading' ? (
         <ActivityIndicator style={styles.loading} testID="home-dashboard-loading" />
-      ) : status === 'error' ? (
-        <Text style={styles.errorText} testID="home-dashboard-error">
-          {errorMessage}
-        </Text>
       ) : (
         <>
-          <Pressable style={styles.summaryCard} onPress={onOpenCalendarToday} testID="home-today-summary-card">
+          <Pressable style={styles.todayCard} onPress={onGoToCalendar} testID="home-today-summary-card">
             {summary.todayTotal === 0 ? (
               <>
-                <Text style={styles.summaryEmptyText}>오늘은 예약이 없어요</Text>
+                <Text style={styles.todayEmptyText}>오늘은 예약이 없어요</Text>
                 <Pressable
                   style={styles.inlineButton}
-                  onPress={onOpenNewReservation}
+                  onPress={onGoToCalendarNewReservation}
                   testID="home-empty-add-reservation"
                 >
                   <Text style={styles.inlineButtonText}>+ 예약 등록</Text>
                 </Pressable>
               </>
             ) : (
-              <View style={styles.summaryRow}>
-                <Text style={styles.summaryNumber} testID="home-today-total">
+              <View style={styles.todayRow}>
+                <Text style={styles.todayCount} testID="home-today-count">
                   {summary.todayTotal}
                 </Text>
-                <View style={styles.summaryBadges}>
-                  <StatusBadge status="pending" label={`대기 ${summary.todayByStatus.pending}`} />
-                  <StatusBadge status="confirmed" label={`확정 ${summary.todayByStatus.confirmed}`} />
-                  <StatusBadge status="cancelled" label={`취소 ${summary.todayByStatus.cancelled}`} />
+                <View style={styles.todayBadges}>
+                  <View style={styles.todayBadgeItem}>
+                    <StatusBadge status="pending" label={`대기 ${summary.todayPending}`} />
+                  </View>
+                  <View style={styles.todayBadgeItem}>
+                    <StatusBadge status="confirmed" label={`확정 ${summary.todayConfirmed}`} />
+                  </View>
+                  <View style={styles.todayBadgeItem}>
+                    <StatusBadge status="cancelled" label={`취소 ${summary.todayCancelled}`} />
+                  </View>
                 </View>
               </View>
             )}
-            <Text style={styles.summaryCaption}>오늘 예약</Text>
           </Pressable>
 
           <View style={styles.statsRow}>
-            <StatCard label="이번 주 예약" value={summary.weekReservationCount} testID="home-stat-week-reservations" />
-            <StatCard label="이번 주 신규 고객" value={summary.weekNewCustomerCount} testID="home-stat-new-customers" />
-            <StatCard label="미확정(대기)" value={summary.weekPendingCount} testID="home-stat-pending" />
+            <StatCard label="이번 주 예약" value={summary.weekReservationCount} testID="home-stat-week" />
+            <StatCard label="신규 고객" value={summary.newCustomersThisWeek} testID="home-stat-new-customers" />
+            <StatCard label="미확정 건수" value={summary.pendingCount} testID="home-stat-pending" />
           </View>
         </>
       )}
 
       <View style={styles.actionsRow}>
-        <Pressable style={styles.actionButton} onPress={onOpenNewReservation} testID="home-action-new-reservation">
+        <Pressable style={styles.actionButton} onPress={onGoToCalendarNewReservation} testID="home-action-new-reservation">
           <Text style={styles.actionButtonText}>+ 새 예약</Text>
         </Pressable>
         {role === 'owner' ? (
-          <Pressable style={styles.actionButton} onPress={onOpenServices} testID="home-action-new-service">
+          <Pressable style={styles.actionButton} onPress={onGoToServices} testID="home-action-add-service">
             <Text style={styles.actionButtonText}>+ 서비스 등록</Text>
           </Pressable>
         ) : null}
         {role === 'owner' ? (
-          <Pressable style={styles.actionButton} onPress={onOpenStaffInvite} testID="home-action-invite-staff">
+          <Pressable style={styles.actionButton} onPress={onInviteStaff} testID="home-action-invite-staff">
             <Text style={styles.actionButtonText}>직원 초대</Text>
           </Pressable>
         ) : null}
@@ -111,21 +111,16 @@ export default function HomeDashboardScreen({
 
       {recentNotifications.length > 0 ? (
         <View style={styles.notificationsSection}>
-          <View style={styles.notificationsHeader}>
-            <Text style={styles.sectionTitle}>최근 알림</Text>
-            <Pressable onPress={onOpenNotifications} hitSlop={12} testID="home-notifications-see-all">
-              <Text style={styles.seeAllText}>모두 보기 ›</Text>
-            </Pressable>
-          </View>
+          <Text style={styles.sectionTitle}>최근 알림</Text>
           {recentNotifications.map((item) => (
             <View key={item.id} style={styles.notificationRow} testID={`home-notification-${item.id}`}>
-              <View style={styles.notificationRowHeader}>
-                <StatusBadge status={NOTIFICATION_EVENT_TONE[item.eventType]} label={NOTIFICATION_EVENT_LABEL[item.eventType]} />
-                <Text style={styles.notificationTime}>{formatDateTimeShort(item.createdAt)}</Text>
-              </View>
+              <StatusBadge status={NOTIFICATION_EVENT_TONE[item.eventType]} label={formatDateTimeShort(item.createdAt)} />
               <Text style={styles.notificationMessage}>{item.message}</Text>
             </View>
           ))}
+          <Pressable onPress={onGoToNotifications} testID="home-notifications-see-all">
+            <Text style={styles.seeAllText}>모두 보기 ›</Text>
+          </Pressable>
         </View>
       ) : null}
     </ScrollView>
@@ -159,7 +154,7 @@ const styles = StyleSheet.create({
     gap: spacing.lg,
   },
   header: {
-    gap: spacing.xs,
+    gap: 2,
   },
   shopName: {
     fontSize: typography.body.fontSize,
@@ -174,46 +169,41 @@ const styles = StyleSheet.create({
   loading: {
     marginTop: spacing.xl,
   },
-  errorText: {
-    color: colors.danger,
-    fontSize: typography.caption.fontSize + 1,
-  },
-  summaryCard: {
+  todayCard: {
+    backgroundColor: colors.surface,
+    borderRadius: radius.lg,
     borderWidth: 1,
     borderColor: colors.border,
-    borderRadius: radius.lg,
-    backgroundColor: colors.surface,
-    padding: spacing.xl,
-    gap: spacing.xs,
+    padding: spacing.lg,
+    gap: spacing.sm,
   },
-  summaryRow: {
+  todayRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
   },
-  summaryNumber: {
-    fontSize: typography.display.fontSize + 9,
-    fontWeight: typography.display.fontWeight,
+  todayCount: {
+    fontSize: typography.display.fontSize + 10,
+    fontWeight: '700',
     color: colors.ink900,
   },
-  summaryBadges: {
+  todayBadges: {
     gap: spacing.xs,
+    alignItems: 'flex-end',
   },
-  summaryCaption: {
-    fontSize: typography.caption.fontSize + 1,
-    color: colors.ink600,
+  todayBadgeItem: {
+    flexDirection: 'row',
   },
-  summaryEmptyText: {
+  todayEmptyText: {
     fontSize: typography.body.fontSize,
     color: colors.ink600,
   },
   inlineButton: {
     alignSelf: 'flex-start',
-    marginTop: spacing.xs,
     borderRadius: radius.pill,
-    backgroundColor: colors.ink900,
     paddingHorizontal: spacing.lg,
     paddingVertical: spacing.sm,
+    backgroundColor: colors.ink900,
     minHeight: 44,
     justifyContent: 'center',
   },
@@ -224,22 +214,20 @@ const styles = StyleSheet.create({
   },
   statsRow: {
     flexDirection: 'row',
-    gap: spacing.sm,
+    gap: spacing.md,
   },
   statCard: {
     flex: 1,
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: radius.lg,
-    backgroundColor: colors.surface,
-    paddingVertical: spacing.lg,
+    backgroundColor: colors.neutralSurface,
+    borderRadius: radius.md,
+    paddingVertical: spacing.md,
     paddingHorizontal: spacing.sm,
     alignItems: 'center',
     gap: 2,
   },
   statValue: {
     fontSize: typography.title.fontSize,
-    fontWeight: typography.title.fontWeight,
+    fontWeight: '700',
     color: colors.ink900,
   },
   statLabel: {
@@ -269,39 +257,26 @@ const styles = StyleSheet.create({
   notificationsSection: {
     gap: spacing.sm,
   },
-  notificationsHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-  },
   sectionTitle: {
     fontSize: typography.label.fontSize,
     fontWeight: typography.label.fontWeight,
     color: colors.ink900,
   },
-  seeAllText: {
-    fontSize: typography.caption.fontSize + 1,
-    color: colors.ink600,
-  },
   notificationRow: {
     borderWidth: 1,
     borderColor: colors.border,
-    borderRadius: radius.lg,
-    padding: spacing.lg - 2,
+    borderRadius: radius.md,
+    padding: spacing.md,
     gap: spacing.xs,
     backgroundColor: colors.surface,
   },
-  notificationRowHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-  },
-  notificationTime: {
-    fontSize: typography.caption.fontSize,
-    color: colors.ink400,
-  },
   notificationMessage: {
-    fontSize: typography.body.fontSize,
+    fontSize: typography.caption.fontSize + 1,
     color: colors.ink900,
+  },
+  seeAllText: {
+    fontSize: typography.caption.fontSize + 1,
+    color: colors.ink600,
+    fontWeight: '600',
   },
 });

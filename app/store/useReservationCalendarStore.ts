@@ -38,7 +38,6 @@ interface ReservationCalendarState {
   fetchStaffOptions: (shopId: string) => Promise<void>;
   fetchServiceOptions: (shopId: string) => Promise<void>;
   toggleForm: () => void;
-  openForm: () => void;
   setFormField: <K extends keyof ReservationFormInput>(field: K, value: ReservationFormInput[K]) => void;
   submitReservation: (shopId: string) => Promise<void>;
   updateStatus: (shopId: string, reservationId: string, status: ReservationStatus) => Promise<void>;
@@ -123,11 +122,6 @@ export const useReservationCalendarStore = create<ReservationCalendarState>((set
       formErrorMessage: null,
       form: state.formVisible ? state.form : initialForm,
     })),
-
-  // toggleForm과 달리 이미 열려 있어도 항상 "열림+ 초기화"를 보장한다.
-  // 홈 대시보드의 "+ 새 예약" 빠른 액션처럼 다른 화면에서 진입할 때, 폼이 이미 열려 있던 상태에서
-  // toggleForm을 쓰면 오히려 닫혀버리는 문제를 피하기 위함.
-  openForm: () => set({ formVisible: true, formStatus: 'idle', formErrorMessage: null, form: initialForm }),
 
   setFormField: (field, value) =>
     set((state) => ({ form: { ...state.form, [field]: value } })),

@@ -1,51 +1,50 @@
-import { Bell, CalendarDays, Home, Settings, Users } from 'lucide-react-native';
 import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { colors } from '../theme/colors';
-import { radius } from '../theme/spacing';
+import { spacing, radius } from '../theme/spacing';
 import { typography } from '../theme/typography';
 
-export type TabName = 'home' | 'calendar' | 'customers' | 'notifications' | 'settings';
+export type MainTab = 'home' | 'calendar' | 'customers' | 'notifications' | 'settings';
 
-interface TabDef {
-  name: TabName;
-  label: string;
-  Icon: typeof Home;
-}
-
-// docs/design-system.md 5-1절: 홈/캘린더/고객/알림/설정 고정 5개, lucide-react-native 아이콘.
-const TABS: TabDef[] = [
-  { name: 'home', label: '홈', Icon: Home },
-  { name: 'calendar', label: '캘린더', Icon: CalendarDays },
-  { name: 'customers', label: '고객', Icon: Users },
-  { name: 'notifications', label: '알림', Icon: Bell },
-  { name: 'settings', label: '설정', Icon: Settings },
+// outbox/design-ia-navigation-2026-07-31.md 1절: lucide-react-native 아이콘을 제안했지만, 이 프로젝트는
+// 아직 react-native-svg/아이콘 라이브러리 의존성이 없고(네이티브 빌드 검증 불가) 웹 export로만 검증 가능한
+// 개발 샌드박스 환경이라 이번 사이클에서는 신규 네이티브 의존성 추가를 피하고 텍스트 라벨(이모지)로 대체함
+// — 디자인 검토 필요(inbox/design-request-2026-08-02.md 참고).
+const TABS: { key: MainTab; label: string; icon: string }[] = [
+  { key: 'home', label: '홈', icon: '⌂' },
+  { key: 'calendar', label: '캘린더', icon: '▦' },
+  { key: 'customers', label: '고객', icon: '☺' },
+  { key: 'notifications', label: '알림', icon: '◔' },
+  { key: 'settings', label: '설정', icon: '⚙' },
 ];
 
 interface BottomTabBarProps {
-  activeTab: TabName;
-  onSelectTab: (tab: TabName) => void;
+  active: MainTab;
+  onChange: (tab: MainTab) => void;
   unreadNotificationCount: number;
 }
 
-export default function BottomTabBar({ activeTab, onSelectTab, unreadNotificationCount }: BottomTabBarProps) {
+export default function BottomTabBar({ active, onChange, unreadNotificationCount }: BottomTabBarProps) {
   return (
     <View style={styles.bar} testID="bottom-tab-bar">
-      {TABS.map(({ name, label, Icon }) => {
-        const active = activeTab === name;
-        const tone = active ? colors.ink900 : colors.ink400;
-
+      {TABS.map((tab) => {
+        const isActive = tab.key === active;
         return (
-          <Pressable key={name} style={styles.tabItem} onPress={() => onSelectTab(name)} testID={`tab-${name}`}>
-            {active ? <View style={styles.activeIndicator} /> : null}
+          <Pressable
+            key={tab.key}
+            style={styles.item}
+            onPress={() => onChange(tab.key)}
+            testID={`bottom-tab-${tab.key}`}
+          >
+            {isActive ? <View style={styles.activeIndicator} /> : null}
             <View style={styles.iconWrap}>
-              <Icon size={24} color={tone} strokeWidth={2} />
-              {name === 'notifications' && unreadNotificationCount > 0 ? (
-                <View style={styles.badge} testID="tab-notifications-badge">
+              <Text style={[styles.icon, isActive && styles.iconActive]}>{tab.icon}</Text>
+              {tab.key === 'notifications' && unreadNotificationCount > 0 ? (
+                <View style={styles.badge} testID="bottom-tab-notifications-badge">
                   <Text style={styles.badgeText}>{unreadNotificationCount > 9 ? '9+' : unreadNotificationCount}</Text>
                 </View>
               ) : null}
             </View>
-            <Text style={[styles.label, { color: tone }]}>{label}</Text>
+            <Text style={[styles.label, isActive && styles.labelActive]}>{tab.label}</Text>
           </Pressable>
         );
       })}
@@ -56,12 +55,12 @@ export default function BottomTabBar({ activeTab, onSelectTab, unreadNotificatio
 const styles = StyleSheet.create({
   bar: {
     flexDirection: 'row',
-    backgroundColor: colors.surface,
     borderTopWidth: 1,
     borderTopColor: colors.border,
-    paddingBottom: Platform.OS === 'ios' ? 20 : 8,
+    backgroundColor: colors.surface,
+    paddingBottom: Platform.OS === 'ios' ? spacing.xl : 0,
   },
-  tabItem: {
+  item: {
     flex: 1,
     minHeight: 56,
     alignItems: 'center',
@@ -77,12 +76,28 @@ const styles = StyleSheet.create({
     backgroundColor: colors.accent,
   },
   iconWrap: {
-    position: 'relative',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  icon: {
+    fontSize: 20,
+    color: colors.ink400,
+  },
+  iconActive: {
+    color: colors.ink900,
+  },
+  label: {
+    fontSize: typography.micro.fontSize,
+    color: colors.ink400,
+  },
+  labelActive: {
+    color: colors.ink900,
+    fontWeight: '600',
   },
   badge: {
     position: 'absolute',
     top: -4,
-    right: -8,
+    right: -10,
     minWidth: 16,
     height: 16,
     borderRadius: radius.pill,
@@ -95,8 +110,5 @@ const styles = StyleSheet.create({
     fontSize: 9,
     fontWeight: '700',
     color: colors.surface,
-  },
-  label: {
-    fontSize: typography.micro.fontSize,
   },
 });

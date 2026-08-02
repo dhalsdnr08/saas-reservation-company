@@ -1,4 +1,5 @@
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { useEffect } from 'react';
+import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useShopInfoStore } from '../store/useShopInfoStore';
 import { ShopRole } from '../store/useCurrentShopStore';
 import { SHOP_CATEGORY_OPTIONS, Shop } from '../types/shop';
@@ -6,25 +7,24 @@ import { colors } from '../theme/colors';
 import { spacing, radius } from '../theme/spacing';
 import { typography } from '../theme/typography';
 
-const CATEGORY_LABEL = Object.fromEntries(SHOP_CATEGORY_OPTIONS.map((option) => [option.value, option.label]));
-
 interface ShopInfoScreenProps {
   shop: Shop;
   role: ShopRole;
   onBack: () => void;
-  onUpdated: (shop: Shop) => void;
+  onShopUpdated: (fields: { name: string; phone: string; address: string; description: string }) => void;
 }
 
-export default function ShopInfoScreen({ shop, role, onBack, onUpdated }: ShopInfoScreenProps) {
-  const { editing, form, status, errorMessage, startEditing, cancelEditing, setField, submit } = useShopInfoStore();
+export default function ShopInfoScreen({ shop, role, onBack, onShopUpdated }: ShopInfoScreenProps) {
+  const { editing, form, status, errorMessage, startEditing, cancelEditing, setField, save } = useShopInfoStore();
+  const categoryLabel = SHOP_CATEGORY_OPTIONS.find((option) => option.value === shop.category)?.label ?? shop.category;
 
-  const handleSubmit = async () => {
-    const updated = await submit(shop.id);
-    if (updated) onUpdated(updated);
-  };
+  useEffect(() => {
+    cancelEditing();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [shop.id]);
 
   return (
-    <View style={styles.flex}>
+    <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <View style={styles.header}>
         <Pressable onPress={onBack} testID="shop-info-back" hitSlop={12}>
           <Text style={styles.backButtonText}>‹ 설정</Text>
@@ -32,109 +32,115 @@ export default function ShopInfoScreen({ shop, role, onBack, onUpdated }: ShopIn
         <Text style={styles.headerTitle}>샵 정보</Text>
       </View>
 
-      {editing ? (
-        <ScrollView style={styles.form} contentContainerStyle={styles.formContent}>
-          <Text style={styles.label}>샵 이름 *</Text>
-          <TextInput
-            style={styles.input}
-            value={form.name}
-            onChangeText={(text) => setField('name', text)}
-            testID="shop-info-name-input"
-          />
+      <ScrollView contentContainerStyle={styles.content}>
+        <Field label="샵 이름" value={shop.name} editing={editing} onChangeText={(text) => setField('name', text)} formValue={form.name} testID="shop-info-name" />
+        <Text style={styles.label}>업종</Text>
+        <Text style={styles.readonlyValue} testID="shop-info-category">
+          {categoryLabel}
+        </Text>
 
-          <Text style={styles.label}>업종 *</Text>
-          <View style={styles.chipRow}>
-            {SHOP_CATEGORY_OPTIONS.map((option) => {
-              const selected = form.category === option.value;
-              return (
-                <Pressable
-                  key={option.value}
-                  onPress={() => setField('category', option.value)}
-                  style={[styles.chip, selected && styles.chipSelected]}
-                  testID={`shop-info-category-chip-${option.value}`}
-                >
-                  <Text style={[styles.chipText, selected && styles.chipTextSelected]}>{option.label}</Text>
-                </Pressable>
-              );
-            })}
-          </View>
+        <Field
+          label="전화번호"
+          value={shop.phone || '미입력'}
+          editing={editing}
+          onChangeText={(text) => setField('phone', text)}
+          formValue={form.phone}
+          placeholder="010-0000-0000"
+          keyboardType="phone-pad"
+          testID="shop-info-phone"
+        />
+        <Field
+          label="주소"
+          value={shop.address || '미입력'}
+          editing={editing}
+          onChangeText={(text) => setField('address', text)}
+          formValue={form.address}
+          placeholder="샵 주소"
+          testID="shop-info-address"
+        />
+        <Field
+          label="소개"
+          value={shop.description || '미입력'}
+          editing={editing}
+          onChangeText={(text) => setField('description', text)}
+          formValue={form.description}
+          placeholder="샵 소개"
+          multiline
+          testID="shop-info-description"
+        />
 
-          <Text style={styles.label}>전화번호</Text>
-          <TextInput
-            style={styles.input}
-            value={form.phone}
-            onChangeText={(text) => setField('phone', text)}
-            keyboardType="phone-pad"
-            testID="shop-info-phone-input"
-          />
+        {errorMessage ? (
+          <Text style={styles.errorText} testID="shop-info-error">
+            {errorMessage}
+          </Text>
+        ) : null}
 
-          <Text style={styles.label}>주소</Text>
-          <TextInput
-            style={styles.input}
-            value={form.address}
-            onChangeText={(text) => setField('address', text)}
-            testID="shop-info-address-input"
-          />
-
-          <Text style={styles.label}>소개</Text>
-          <TextInput
-            style={[styles.input, styles.multilineInput]}
-            value={form.description}
-            onChangeText={(text) => setField('description', text)}
-            multiline
-            numberOfLines={3}
-            testID="shop-info-description-input"
-          />
-
-          {errorMessage ? (
-            <Text style={styles.errorText} testID="shop-info-form-error">
-              {errorMessage}
-            </Text>
-          ) : null}
-
-          <View style={styles.editActions}>
-            <Pressable style={styles.secondaryButton} onPress={cancelEditing} testID="shop-info-cancel">
-              <Text style={styles.secondaryButtonText}>취소</Text>
-            </Pressable>
+        {role === 'owner' ? (
+          editing ? (
+            <View style={styles.editActions}>
+              <Pressable style={styles.cancelButton} onPress={cancelEditing} testID="shop-info-cancel">
+                <Text style={styles.cancelButtonText}>취소</Text>
+              </Pressable>
+              <Pressable
+                style={[styles.submitButton, status === 'submitting' && styles.submitButtonDisabled]}
+                onPress={() => save(shop.id, onShopUpdated)}
+                disabled={status === 'submitting'}
+                testID="shop-info-save"
+              >
+                {status === 'submitting' ? (
+                  <ActivityIndicator color={colors.surface} />
+                ) : (
+                  <Text style={styles.submitButtonText}>저장</Text>
+                )}
+              </Pressable>
+            </View>
+          ) : (
             <Pressable
-              style={[styles.submitButton, status === 'submitting' && styles.submitButtonDisabled]}
-              onPress={handleSubmit}
-              disabled={status === 'submitting'}
-              testID="shop-info-save"
+              style={[styles.submitButton, styles.singleButtonSpacing]}
+              onPress={() => startEditing(shop)}
+              testID="shop-info-edit"
             >
-              {status === 'submitting' ? (
-                <ActivityIndicator color={colors.surface} />
-              ) : (
-                <Text style={styles.submitButtonText}>저장</Text>
-              )}
-            </Pressable>
-          </View>
-        </ScrollView>
-      ) : (
-        <ScrollView contentContainerStyle={styles.viewContent}>
-          <InfoRow label="샵 이름" value={shop.name} testID="shop-info-view-name" />
-          <InfoRow label="업종" value={CATEGORY_LABEL[shop.category] ?? shop.category} testID="shop-info-view-category" />
-          <InfoRow label="전화번호" value={shop.phone ?? '등록된 전화번호가 없습니다.'} testID="shop-info-view-phone" />
-          <InfoRow label="주소" value={shop.address ?? '등록된 주소가 없습니다.'} testID="shop-info-view-address" />
-          <InfoRow label="소개" value={shop.description ?? '등록된 소개가 없습니다.'} testID="shop-info-view-description" />
-
-          {role === 'owner' ? (
-            <Pressable style={styles.submitButton} onPress={() => startEditing(shop)} testID="shop-info-edit">
               <Text style={styles.submitButtonText}>수정</Text>
             </Pressable>
-          ) : null}
-        </ScrollView>
-      )}
-    </View>
+          )
+        ) : null}
+      </ScrollView>
+    </KeyboardAvoidingView>
   );
 }
 
-function InfoRow({ label, value, testID }: { label: string; value: string; testID: string }) {
+interface FieldProps {
+  label: string;
+  value: string;
+  formValue: string;
+  editing: boolean;
+  onChangeText: (text: string) => void;
+  placeholder?: string;
+  keyboardType?: 'default' | 'phone-pad';
+  multiline?: boolean;
+  testID: string;
+}
+
+function Field({ label, value, formValue, editing, onChangeText, placeholder, keyboardType, multiline, testID }: FieldProps) {
   return (
-    <View style={styles.infoRow} testID={testID}>
-      <Text style={styles.infoLabel}>{label}</Text>
-      <Text style={styles.infoValue}>{value}</Text>
-    </View>
+    <>
+      <Text style={styles.label}>{label}</Text>
+      {editing ? (
+        <TextInput
+          style={[styles.input, multiline && styles.multilineInput]}
+          value={formValue}
+          onChangeText={onChangeText}
+          placeholder={placeholder}
+          keyboardType={keyboardType}
+          multiline={multiline}
+          testID={testID}
+        />
+      ) : (
+        <Text style={styles.readonlyValue} testID={testID}>
+          {value}
+        </Text>
+      )}
+    </>
   );
 }
 
@@ -159,30 +165,9 @@ const styles = StyleSheet.create({
     letterSpacing: typography.display.letterSpacing,
     color: colors.ink900,
   },
-  viewContent: {
+  content: {
     paddingHorizontal: spacing.xxl - 4,
     paddingBottom: spacing.xxl,
-    gap: spacing.lg,
-  },
-  infoRow: {
-    borderBottomWidth: 1,
-    borderBottomColor: colors.border,
-    paddingBottom: spacing.md,
-    gap: 2,
-  },
-  infoLabel: {
-    fontSize: typography.caption.fontSize + 1,
-    color: colors.ink600,
-  },
-  infoValue: {
-    fontSize: typography.body.fontSize,
-    color: colors.ink900,
-  },
-  form: {
-    flex: 1,
-  },
-  formContent: {
-    padding: spacing.xxl - 4,
     gap: spacing.xs,
   },
   label: {
@@ -191,6 +176,10 @@ const styles = StyleSheet.create({
     color: colors.ink900,
     marginTop: spacing.md,
     marginBottom: spacing.sm - 2,
+  },
+  readonlyValue: {
+    fontSize: typography.body.fontSize,
+    color: colors.ink600,
   },
   input: {
     borderWidth: 1,
@@ -206,30 +195,6 @@ const styles = StyleSheet.create({
     minHeight: 70,
     textAlignVertical: 'top',
   },
-  chipRow: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: spacing.sm,
-  },
-  chip: {
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: radius.pill,
-    paddingHorizontal: spacing.lg - 2,
-    paddingVertical: spacing.sm,
-    backgroundColor: colors.surface,
-  },
-  chipSelected: {
-    backgroundColor: colors.ink900,
-    borderColor: colors.ink900,
-  },
-  chipText: {
-    fontSize: typography.caption.fontSize + 1,
-    color: colors.ink600,
-  },
-  chipTextSelected: {
-    color: colors.surface,
-  },
   errorText: {
     color: colors.danger,
     fontSize: typography.caption.fontSize + 1,
@@ -240,7 +205,7 @@ const styles = StyleSheet.create({
     gap: spacing.sm,
     marginTop: spacing.xl,
   },
-  secondaryButton: {
+  cancelButton: {
     flex: 1,
     borderWidth: 1,
     borderColor: colors.border,
@@ -250,7 +215,7 @@ const styles = StyleSheet.create({
     minHeight: 44,
     justifyContent: 'center',
   },
-  secondaryButtonText: {
+  cancelButtonText: {
     fontSize: typography.label.fontSize + 1,
     fontWeight: typography.label.fontWeight,
     color: colors.ink900,
@@ -263,6 +228,9 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     minHeight: 44,
     justifyContent: 'center',
+  },
+  singleButtonSpacing: {
+    marginTop: spacing.xl,
   },
   submitButtonDisabled: {
     backgroundColor: colors.border,
