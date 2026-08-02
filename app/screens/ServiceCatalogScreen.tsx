@@ -39,7 +39,7 @@ export default function ServiceCatalogScreen({ shop, onBack }: ServiceCatalogScr
     <View style={styles.flex}>
       <View style={styles.header}>
         <Pressable onPress={onBack} testID="service-catalog-back" hitSlop={12}>
-          <Text style={styles.backButtonText}>‹ 예약 캘린더</Text>
+          <Text style={styles.backButtonText}>‹ 설정</Text>
         </Pressable>
         <Text style={styles.headerTitle}>서비스 관리</Text>
         <Text style={styles.shopName}>{shop.name}</Text>

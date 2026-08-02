@@ -41,7 +41,14 @@ export default function ShopOnboardingScreen({ onShopCreated }: ShopOnboardingSc
           <Pressable
             style={styles.submitButton}
             onPress={() =>
-              onShopCreated({ id: createdShopId, name: form.name, category: form.category })
+              onShopCreated({
+                id: createdShopId,
+                name: form.name,
+                category: form.category,
+                phone: form.phone.trim() || null,
+                address: form.address.trim() || null,
+                description: form.description.trim() || null,
+              })
             }
             testID="go-to-reservation-calendar"
           >

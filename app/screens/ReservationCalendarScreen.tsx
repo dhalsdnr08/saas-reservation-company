@@ -14,7 +14,6 @@ import {
 import StatusBadge from '../components/StatusBadge';
 import { formatDateKeyLabel, formatTimeRange } from '../lib/date';
 import { formatPriceWon } from '../lib/format';
-import { useNotificationInboxStore } from '../store/useNotificationInboxStore';
 import { useReservationCalendarStore } from '../store/useReservationCalendarStore';
 import { Reservation, ReservationStatus } from '../types/reservation';
 import { Shop } from '../types/shop';
@@ -35,22 +34,9 @@ interface ReservationCalendarScreenProps {
   shop: Shop;
   role: ShopRole;
   staffId: string | null;
-  onManageStaff?: () => void;
-  onManageServices?: () => void;
-  onOpenNotifications?: () => void;
-  onManageCustomers?: () => void;
 }
 
-export default function ReservationCalendarScreen({
-  shop,
-  role,
-  staffId,
-  onManageStaff,
-  onManageServices,
-  onOpenNotifications,
-  onManageCustomers,
-}: ReservationCalendarScreenProps) {
-  const unreadNotificationCount = useNotificationInboxStore((state) => state.unreadCount);
+export default function ReservationCalendarScreen({ shop, role, staffId }: ReservationCalendarScreenProps) {
   const {
     selectedDate,
     reservations,
@@ -97,45 +83,8 @@ export default function ReservationCalendarScreen({
   return (
     <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <View style={styles.header}>
-        <View style={styles.headerRow}>
-          <View>
-            <Text style={styles.shopName}>{shop.name}</Text>
-            <Text style={styles.headerTitle}>예약 캘린더</Text>
-          </View>
-          <View style={styles.headerActions}>
-            {onOpenNotifications ? (
-              <Pressable
-                style={styles.manageStaffButton}
-                onPress={onOpenNotifications}
-                testID="open-notifications-button"
-              >
-                <Text style={styles.manageStaffButtonText}>알림</Text>
-                {unreadNotificationCount > 0 ? (
-                  <View style={styles.unreadBadge} testID="notification-unread-badge">
-                    <Text style={styles.unreadBadgeText}>
-                      {unreadNotificationCount > 9 ? '9+' : unreadNotificationCount}
-                    </Text>
-                  </View>
-                ) : null}
-              </Pressable>
-            ) : null}
-            {onManageServices ? (
-              <Pressable style={styles.manageStaffButton} onPress={onManageServices} testID="manage-services-button">
-                <Text style={styles.manageStaffButtonText}>서비스 관리</Text>
-              </Pressable>
-            ) : null}
-            {onManageCustomers ? (
-              <Pressable style={styles.manageStaffButton} onPress={onManageCustomers} testID="manage-customers-button">
-                <Text style={styles.manageStaffButtonText}>고객</Text>
-              </Pressable>
-            ) : null}
-            {onManageStaff ? (
-              <Pressable style={styles.manageStaffButton} onPress={onManageStaff} testID="manage-staff-button">
-                <Text style={styles.manageStaffButtonText}>직원 관리</Text>
-              </Pressable>
-            ) : null}
-          </View>
-        </View>
+        <Text style={styles.shopName}>{shop.name}</Text>
+        <Text style={styles.headerTitle}>예약 캘린더</Text>
       </View>
 
       <View style={styles.dateNav}>
@@ -385,11 +334,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.xxl - 4,
     paddingBottom: spacing.md,
   },
-  headerRow: {
-    flexDirection: 'row',
-    alignItems: 'flex-end',
-    justifyContent: 'space-between',
-  },
   shopName: {
     fontSize: typography.body.fontSize,
     color: colors.ink600,
@@ -399,41 +343,6 @@ const styles = StyleSheet.create({
     fontWeight: typography.display.fontWeight,
     letterSpacing: typography.display.letterSpacing,
     color: colors.ink900,
-  },
-  headerActions: {
-    flexDirection: 'row',
-    gap: spacing.sm,
-  },
-  manageStaffButton: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.xs,
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: radius.md,
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.sm,
-    minHeight: 44,
-    justifyContent: 'center',
-  },
-  manageStaffButtonText: {
-    fontSize: typography.caption.fontSize + 1,
-    fontWeight: '600',
-    color: colors.ink900,
-  },
-  unreadBadge: {
-    minWidth: 18,
-    height: 18,
-    borderRadius: radius.pill,
-    backgroundColor: colors.accent,
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingHorizontal: 4,
-  },
-  unreadBadgeText: {
-    fontSize: typography.micro.fontSize,
-    fontWeight: '700',
-    color: colors.surface,
   },
   dateNav: {
     flexDirection: 'row',

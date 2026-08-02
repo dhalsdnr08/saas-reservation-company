@@ -14,6 +14,7 @@ interface CurrentShopState {
   errorMessage: string | null;
   loadCurrentShop: () => Promise<void>;
   setShop: (shop: Shop) => void;
+  updateShop: (shop: Shop) => void;
 }
 
 export const useCurrentShopStore = create<CurrentShopState>((set) => ({
@@ -52,7 +53,7 @@ export const useCurrentShopStore = create<CurrentShopState>((set) => ({
 
     const { data: ownedShop, error: ownedShopError } = await supabase
       .from('shops')
-      .select('id,name,category')
+      .select('id,name,category,phone,address,description')
       .eq('owner_user_id', currentUserId)
       .order('created_at', { ascending: true })
       .limit(1)
@@ -93,7 +94,7 @@ export const useCurrentShopStore = create<CurrentShopState>((set) => ({
 
     const { data: staffShop, error: staffShopError } = await supabase
       .from('shops')
-      .select('id,name,category')
+      .select('id,name,category,phone,address,description')
       .eq('id', staffRow.shop_id)
       .maybeSingle();
 
@@ -112,4 +113,8 @@ export const useCurrentShopStore = create<CurrentShopState>((set) => ({
   },
 
   setShop: (shop) => set({ status: 'ready', shop, role: 'owner', staffId: null, errorMessage: null }),
+
+  // setShop과 달리 role/staffId/status는 건드리지 않고 shop 레코드만 갱신한다
+  // (ShopInfoScreen에서 기존 세션 그대로 샵 정보만 수정했을 때 사용).
+  updateShop: (shop) => set({ shop }),
 }));
