@@ -61,6 +61,12 @@ function NotificationRow({ item }: { item: NotificationInboxItem }) {
         <Text style={styles.rowTime}>{formatDateTimeShort(item.createdAt)}</Text>
       </View>
       <Text style={styles.rowMessage}>{item.message}</Text>
+      {item.status === 'failed' ? (
+        <View style={styles.failureBox} testID={`notification-row-failed-${item.id}`}>
+          <Text style={styles.failureLabel}>발송 실패</Text>
+          <Text style={styles.failureReason}>{item.errorMessage ?? '알 수 없는 오류가 발생했어요.'}</Text>
+        </View>
+      ) : null}
     </View>
   );
 }
@@ -124,5 +130,21 @@ const styles = StyleSheet.create({
   rowMessage: {
     fontSize: typography.body.fontSize,
     color: colors.ink900,
+  },
+  failureBox: {
+    marginTop: spacing.xs,
+    padding: spacing.sm + 2,
+    borderRadius: radius.md,
+    backgroundColor: colors.dangerTint,
+    gap: 2,
+  },
+  failureLabel: {
+    fontSize: typography.micro.fontSize,
+    fontWeight: '700',
+    color: colors.danger,
+  },
+  failureReason: {
+    fontSize: typography.caption.fontSize,
+    color: colors.danger,
   },
 });

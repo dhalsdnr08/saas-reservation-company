@@ -43,6 +43,15 @@ export const useNotificationInboxStore = create<NotificationInboxState>((set, ge
   // 큐를 클레임(claim_notification_batch) -> 각 건을 실제로 "발송"(현재 채널: 인앱 알림함에 표시) 시도 ->
   // 성공/실패를 complete_notification으로 기록. 클라이언트는 notification_queue를 직접 insert/update하지 않는다.
   pollOnce: async (shopId) => {
+    // 리마인드 스케줄러(1.2.2)를 대신할 별도 서버 크론이 이 샌드박스에는 없어(서비스 롤 키 미보유),
+    // 오너/직원 앱이 열려 있는 동안의 이 폴링에 편승해 리마인드 적재를 시도한다. 실패해도 알림 클레임
+    // 자체는 계속 진행해야 하므로 조용히 무시한다(알려진 한계: 앱이 닫혀 있으면 리마인드도 적재되지 않음,
+    // docs/status/dev.md에 기록).
+    await supabase.rpc('enqueue_shop_reminders', { p_shop_id: shopId }).then(
+      () => {},
+      () => {}
+    );
+
     const { data: claimed, error: claimError } = await supabase.rpc('claim_notification_batch', {
       p_shop_id: shopId,
       p_limit: 20,
@@ -72,6 +81,7 @@ export const useNotificationInboxStore = create<NotificationInboxState>((set, ge
           eventType: row.event_type,
           message,
           createdAt: row.created_at,
+          status: 'sent',
         });
       } catch (err) {
         const message = err instanceof Error ? err.message : '알림 처리 중 오류가 발생했습니다.';
@@ -79,6 +89,15 @@ export const useNotificationInboxStore = create<NotificationInboxState>((set, ge
           p_id: row.id,
           p_success: false,
           p_error: message,
+        });
+        // AC2: 실패도 인앱 알림함에 기록되어야 하므로 성공 건과 함께 표시 목록에 담는다.
+        delivered.push({
+          id: row.id,
+          eventType: row.event_type,
+          message: formatNotificationMessage(row.event_type, row.payload ?? {}),
+          createdAt: row.created_at,
+          status: 'failed',
+          errorMessage: message,
         });
       }
     }
