@@ -194,7 +194,7 @@ export default function App() {
     } else if (settingsSubView === 'services' && currentRole === 'owner') {
       tabContent = <ServiceCatalogScreen shop={shop} onBack={() => setSettingsSubView('menu')} />;
     } else if (settingsSubView === 'sms' && currentRole === 'owner') {
-      tabContent = <SmsSettingsScreen onBack={() => setSettingsSubView('menu')} />;
+      tabContent = <SmsSettingsScreen shop={shop} onBack={() => setSettingsSubView('menu')} />;
     } else {
       tabContent = <SettingsScreen shop={shop} role={currentRole} onSelect={setSettingsSubView} />;
     }
