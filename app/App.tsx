@@ -51,11 +51,13 @@ export default function App() {
     });
   }, []);
 
+  // 직원 초대 링크(staffInviteCode)로 들어온 경우에도 세션이 이미 오너/활성 직원인지
+  // 먼저 확인해야 하므로(아래 staffInviteCode 분기 참고) 고객 예약 링크가 아닌 한 항상 호출한다.
   useEffect(() => {
-    if (customerShopId === null && staffInviteCode === null) {
+    if (customerShopId === null) {
       loadCurrentShop();
     }
-  }, [customerShopId, staffInviteCode, loadCurrentShop]);
+  }, [customerShopId, loadCurrentShop]);
 
   // 하단 탭바에서 "설정" 탭을 직접 눌렀을 때는 항상 메뉴 목록으로 돌아간다.
   // (홈 화면의 빠른 액션이 설정 하위 화면으로 바로 이동할 때는 이 핸들러를 거치지 않는다.)
@@ -110,18 +112,31 @@ export default function App() {
   }
 
   if (staffInviteCode) {
-    return (
-      <>
-        <StaffInviteAcceptScreen
-          inviteCode={staffInviteCode}
-          onAccepted={() => {
-            setStaffInviteCode(null);
-            loadCurrentShop();
-          }}
-        />
-        <StatusBar style="auto" />
-      </>
-    );
+    // 세션 상태를 먼저 확인한다: 이미 이 링크로 초대를 수락해 오너/활성 직원인 세션이라면
+    // (웹 새로고침, 앱 재실행, 링크 재클릭 등으로 같은 링크에 다시 진입한 경우) 수락 화면을
+    // 다시 보여주지 않고 아래 정상 라우팅(홈/캘린더 등)으로 흘려보낸다.
+    if (status === 'idle' || status === 'loading') {
+      return (
+        <View style={styles.centered} testID="app-loading">
+          <ActivityIndicator />
+        </View>
+      );
+    }
+
+    if (!shop) {
+      return (
+        <>
+          <StaffInviteAcceptScreen
+            inviteCode={staffInviteCode}
+            onAccepted={() => {
+              setStaffInviteCode(null);
+              loadCurrentShop();
+            }}
+          />
+          <StatusBar style="auto" />
+        </>
+      );
+    }
   }
 
   let content;
