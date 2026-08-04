@@ -63,6 +63,12 @@ export function formatDateTimeRangeShort(startIso: string, endIso: string): stri
   return `${formatDateTimeShort(startIso)} - ${formatTime(endIso)}`;
 }
 
+// 리뷰 화면의 "7월 28일 방문" 같은 짧은 월/일 라벨.
+export function formatMonthDayLabel(iso: string): string {
+  const date = new Date(iso);
+  return `${date.getMonth() + 1}월 ${date.getDate()}일`;
+}
+
 // 이번 주(월요일 시작) 범위를 [시작일, 다음주 시작일) 형태로 반환한다. 홈 대시보드의 주간 통계용.
 export function currentWeekRangeKeys(dateKey: string = todayDateKey()): [string, string] {
   const [y, m, d] = dateKey.split('-').map(Number);

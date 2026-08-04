@@ -3,12 +3,14 @@ import { ActivityIndicator, Linking, Pressable, StyleSheet, Text, View } from 'r
 import { StatusBar } from 'expo-status-bar';
 import BottomTabBar, { MainTab } from './components/BottomTabBar';
 import { todayDateKey } from './lib/date';
-import { extractShopIdFromUrl, extractStaffInviteCodeFromUrl } from './lib/route';
+import { extractReviewTokenFromUrl, extractShopIdFromUrl, extractStaffInviteCodeFromUrl } from './lib/route';
 import CustomerManagementScreen from './screens/CustomerManagementScreen';
 import CustomerReservationRequestScreen from './screens/CustomerReservationRequestScreen';
 import HomeDashboardScreen from './screens/HomeDashboardScreen';
 import NotificationInboxScreen from './screens/NotificationInboxScreen';
 import ReservationCalendarScreen from './screens/ReservationCalendarScreen';
+import ReviewSubmitScreen from './screens/ReviewSubmitScreen';
+import ReviewsScreen from './screens/ReviewsScreen';
 import ServiceCatalogScreen from './screens/ServiceCatalogScreen';
 import SettingsScreen, { SettingsSubView } from './screens/SettingsScreen';
 import ShopInfoScreen from './screens/ShopInfoScreen';
@@ -38,26 +40,29 @@ export default function App() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [shop?.id]);
 
-  // 고객용 예약 신청 링크(?shop_id=... 또는 /reserve/{shop_id})나 직원 초대 링크(?staff_invite=...)로
-  // 들어온 경우 운영자 온보딩/캘린더 대신 각각의 전용 화면을 바로 보여준다.
+  // 고객용 예약 신청 링크(?shop_id=... 또는 /reserve/{shop_id})나 직원 초대 링크(?staff_invite=...),
+  // 리뷰 작성 링크(?review_token=...)로 들어온 경우 운영자 온보딩/캘린더 대신 각각의 전용 화면을 바로 보여준다.
   // undefined = 아직 초기 URL을 확인하지 못함, null = 해당 링크 아님(운영자/직원 일반 흐름).
   const [customerShopId, setCustomerShopId] = useState<string | null | undefined>(undefined);
   const [staffInviteCode, setStaffInviteCode] = useState<string | null | undefined>(undefined);
+  const [reviewToken, setReviewToken] = useState<string | null | undefined>(undefined);
 
   useEffect(() => {
     Linking.getInitialURL().then((url) => {
       setCustomerShopId(extractShopIdFromUrl(url));
       setStaffInviteCode(extractStaffInviteCodeFromUrl(url));
+      setReviewToken(extractReviewTokenFromUrl(url));
     });
   }, []);
 
   // 직원 초대 링크(staffInviteCode)로 들어온 경우에도 세션이 이미 오너/활성 직원인지
-  // 먼저 확인해야 하므로(아래 staffInviteCode 분기 참고) 고객 예약 링크가 아닌 한 항상 호출한다.
+  // 먼저 확인해야 하므로(아래 staffInviteCode 분기 참고) 고객 예약 링크·리뷰 링크가 아닌 한 항상 호출한다.
+  // 리뷰 작성은 고객 예약 신청과 동일하게 세션 개념이 아예 없는 순수 익명 진입이라 세션 조회가 필요 없다.
   useEffect(() => {
-    if (customerShopId === null) {
+    if (customerShopId === null && reviewToken === null) {
       loadCurrentShop();
     }
-  }, [customerShopId, loadCurrentShop]);
+  }, [customerShopId, reviewToken, loadCurrentShop]);
 
   // 하단 탭바에서 "설정" 탭을 직접 눌렀을 때는 항상 메뉴 목록으로 돌아간다.
   // (홈 화면의 빠른 액션이 설정 하위 화면으로 바로 이동할 때는 이 핸들러를 거치지 않는다.)
@@ -94,7 +99,7 @@ export default function App() {
 
   const goToNotifications = () => setMainTab('notifications');
 
-  if (customerShopId === undefined || staffInviteCode === undefined) {
+  if (customerShopId === undefined || staffInviteCode === undefined || reviewToken === undefined) {
     return (
       <View style={styles.centered} testID="app-loading">
         <ActivityIndicator />
@@ -106,6 +111,15 @@ export default function App() {
     return (
       <>
         <CustomerReservationRequestScreen shopId={customerShopId} />
+        <StatusBar style="auto" />
+      </>
+    );
+  }
+
+  if (reviewToken) {
+    return (
+      <>
+        <ReviewSubmitScreen reviewToken={reviewToken} />
         <StatusBar style="auto" />
       </>
     );
@@ -195,6 +209,9 @@ export default function App() {
       tabContent = <ServiceCatalogScreen shop={shop} onBack={() => setSettingsSubView('menu')} />;
     } else if (settingsSubView === 'sms' && currentRole === 'owner') {
       tabContent = <SmsSettingsScreen shop={shop} onBack={() => setSettingsSubView('menu')} />;
+    } else if (settingsSubView === 'reviews') {
+      // 리뷰는 팀 공유(오너+직원 조회), 답글 작성만 화면 내부에서 role로 제한한다.
+      tabContent = <ReviewsScreen shop={shop} role={currentRole} onBack={() => setSettingsSubView('menu')} />;
     } else {
       tabContent = <SettingsScreen shop={shop} role={currentRole} onSelect={setSettingsSubView} />;
     }
