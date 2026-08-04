@@ -137,6 +137,14 @@
 - pill 형태(radius `radius.pill`), 내부 패딩 좌우 `space.sm`~`space.md`, 텍스트 `type.caption`(12px, weight 600)
 - 배경/텍스트 색은 1-2 상태 매핑을 그대로 사용 — 새로운 상태가 추가되면 이 표를 먼저 갱신하고 화면 코드에 반영
 
+### 4-6. 행 확장 편집기(인라인)
+
+이 프로젝트에는 모달/오버레이 컴포넌트(바텀시트 등)가 아직 없습니다. 리스트의 한 행을 탭해서 그 자리에서 편집 UI를 펼치는 화면(`SmsSettingsScreen`의 리마인드/상태 알림 행, `StaffManagementScreen`의 "+ 직원 초대")은 모두 아래 패턴을 씁니다 — 새 오버레이 컴포넌트를 만들지 않고 기존 레이아웃 안에서 펼칩니다.
+
+- 행 헤더(라벨 + 토글/버튼)를 탭하면 그 행 바로 아래에 `editor` 블록이 펼쳐짐(상단 `border` 1px로 헤더와 구분)
+- 한 번에 하나만 펼치는 화면(예: `SmsSettingsScreen`의 `expandedKey`)과, 펼침 자체가 화면 유일 액션이라 여러 개를 동시에 열어도 되는 화면(예: `StaffManagementScreen`의 폼 토글)이 있을 수 있음 — 화면 성격에 맞게 판단
+- 이전 설계 문서(`outbox/design-staff-management-2026-07-30.md`, `outbox/design-ia-navigation-2026-07-31.md` 6-(2)절)가 "바텀시트 재사용"이라 적었던 부분은 실제로는 이 인라인 확장 패턴으로 구현됨(`outbox/design-sms-settings-review-2026-08-04.md` 참고) — **바텀시트는 아직 이 프로젝트에 존재하지 않는 컴포넌트이므로, 새 설계에서 "바텀시트"를 기본값으로 참조하지 말고 이 절을 먼저 검토할 것**
+
 ---
 
 ## 5. 네비게이션 패턴
