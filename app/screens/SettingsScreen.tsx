@@ -5,7 +5,7 @@ import { colors } from '../theme/colors';
 import { spacing } from '../theme/spacing';
 import { typography } from '../theme/typography';
 
-export type SettingsSubView = 'shopInfo' | 'staff' | 'services' | 'sms';
+export type SettingsSubView = 'shopInfo' | 'staff' | 'services' | 'sms' | 'reviews';
 
 interface SettingsScreenProps {
   shop: Shop;
@@ -32,6 +32,9 @@ export default function SettingsScreen({ shop, role, onSelect }: SettingsScreenP
         onPress={() => onSelect('shopInfo')}
         testID="settings-row-shop-info"
       />
+      {/* 리뷰는 매출 데이터가 아니고 팀 공유(오너+직원)라 CRM/고객 탭과 동일하게 role 제한 없이 노출한다.
+          답글 작성 권한만 ReviewsScreen 내부에서 role로 제한한다. */}
+      <SettingsRow label="리뷰 관리" onPress={() => onSelect('reviews')} testID="settings-row-reviews" />
 
       {role === 'owner' ? (
         <>

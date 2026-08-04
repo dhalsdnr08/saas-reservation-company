@@ -52,6 +52,13 @@ export const useNotificationInboxStore = create<NotificationInboxState>((set, ge
       () => {}
     );
 
+    // 리뷰 토큰 발급(백로그 11번)도 완료된 예약을 "감지"해야 하는 지연 트리거라 동일한 제약을 갖는다
+    // (outbox/review-design-reconciliation-2026-08-03.md "미해결" 절 권고대로 리마인드와 같은 폴링에 편승).
+    await supabase.rpc('issue_shop_review_tokens', { p_shop_id: shopId }).then(
+      () => {},
+      () => {}
+    );
+
     const { data: claimed, error: claimError } = await supabase.rpc('claim_notification_batch', {
       p_shop_id: shopId,
       p_limit: 20,

@@ -92,3 +92,20 @@ base table에는 없었기 때문이다(0003이 뷰에는 grant select를 명시
 - 위 "⚠️ 2026-07-30 발견" 항목의 수정 마이그레이션. 0001(`shops`)·0002(`reservations`, `notification_queue`)·0005(`staff`) base table에 빠져 있던 `grant ... to authenticated`(및 `reservations`는 고객 경로를 위한 `grant insert ... to anon`)를 추가한다.
 - 이미 적용된 마이그레이션 원본 파일은 그대로 두고(사후 수정하지 않음), 누락분만 새 마이그레이션으로 보충하는 방식을 택했다.
 - **적용 순서 중요**: 0001~0006을 이미 실 프로젝트에 적용했다면, 이 0008을 반드시 이어서 적용해야 오너/직원/고객 흐름이 실제로 동작한다. 신규로 처음부터 적용하는 경우에도 0001~0008을 순서대로 모두 실행해야 한다.
+
+## 0009_sms_notification_settings.sql
+- 문자 자동발송 설정(백로그 10번): 샵당 1행인 `sms_notification_settings` 테이블(리마인드 3종 + 상태 3종 각각 활성화 플래그/문구, 발신자 표시명·연락처·동의시각) 추가. `shops` insert 트리거로 샵 생성 시 기본 문구가 채워진 행을 자동 생성.
+- `render_sms_template`: 문구의 `{고객명}`/`{서비스명}`/`{예약시각}`/`{샵이름}` 변수를 치환.
+- `enqueue_reservation_notification()`을 보강해 확정/변경/취소 이벤트가 샵 설정(활성화 여부)을 확인하고 렌더링된 문구를 큐 payload에 담도록 함.
+- `enqueue_shop_reminders(p_shop_id)`: 3일전/1일전/당일 리마인드 대상 예약을 찾아 `notification_queue`에 멱등하게(리마인드 전용 부분 유니크 인덱스) 적재하는 RPC. pg_cron이 없는 이 샌드박스에서는 오너/직원 앱의 알림함 폴링(15초 간격)에 편승해 호출한다 — 앱이 닫혀 있으면 리마인드도 적재되지 않는 게 알려진 한계.
+- 발신자 연락처 입력 시 동의 시각이 없으면 DB 체크 제약(`sms_settings_sender_consent_required`)이 저장 자체를 거부한다.
+- **아직 미검증**: 이전 마이그레이션들과 동일하게 서비스 롤 키가 없어 실제 프로젝트에 DDL을 적용하지 못했다(`sms_notification_settings` 테이블이 `PGRST205`로 확인됨, 2026-08-03).
+
+## 0010_reviews.sql
+- 리뷰/평점(백로그 11번): `reviews` 테이블(`shop_id`, `reservation_id`(1:1, unique), `review_token`(uuid, unique), `rating`(1~5), `comment`, `submitted_at`, `owner_reply`, `owner_replied_at`) 추가.
+- "완료" 판정은 신규 컬럼 없이 `status='confirmed' AND end_at < now()`로 파생(CRM/SMS 설정 때와 동일 원칙).
+- RLS: 조회는 팀 공유(오너 + 활성 직원, `is_shop_owner`/`is_shop_staff_member` 재사용). 답글(`owner_reply`) 작성/수정은 오너 전용 update 정책으로 제한.
+- `get_review_prompt(p_review_token)` / `submit_review(p_review_token, p_rating, p_comment)`: `accept_staff_invite`(0005)와 동일한 "토큰 1건만 조회/제출, 목록화 불가" 원칙의 익명(anon) RPC. 이미 제출된 토큰으로 재호출되면 에러 대신 기존 제출 내용을 반환해(무효화하지 않음) 같은 링크 재진입 시 "이미 작성된 리뷰"를 읽기 전용으로 보여줄 수 있게 한다.
+- `issue_shop_review_tokens(p_shop_id)`: 완료된 예약에 리뷰 행(및 토큰)을 멱등하게 생성하는 RPC(`reservation_id` unique로 중복 방지). 0009의 `enqueue_shop_reminders`와 동일하게 pg_cron이 없어 오너/직원 앱의 알림함 폴링에 편승해 호출한다 — 앱이 닫혀 있으면 토큰 발급도 지연되는 게 알려진 한계이며, 실제 고객에게 링크를 전달할 발송 채널(백로그 10번)도 아직 없어 이번 사이클은 스키마/화면까지만 다루고 실제 발송 연동은 범위 밖이다.
+- 개인정보: 리뷰 코멘트가 기존 예약 동의 범위를 넘어서는지 법무 검토 대기 중(`inbox/legal-request-2026-08-04.md`).
+- **아직 미검증**: 이전 마이그레이션들과 동일하게 서비스 롤 키가 없어 실제 프로젝트에 DDL을 적용하지 못했다.

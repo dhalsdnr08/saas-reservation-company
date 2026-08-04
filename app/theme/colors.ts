@@ -13,6 +13,9 @@ export const colors = {
   danger: '#D64545',
   dangerTint: '#FDECEC',
   neutralSurface: '#F1F0EC',
+  // 리뷰/평점(백로그 11번) 전용 톤. 상태(대기/확정/취소)도 CTA도 아닌 "사용자가 남긴 평가"라
+  // accent와는 색상환에서 떨어진 딥 앰버를 별도로 둔다(outbox/design-reviews-2026-08-02.md 1절).
+  rating: '#C9962E',
 } as const;
 
 // 예약 상태 배지 공통 매핑 (docs/design-system.md 1-2절).

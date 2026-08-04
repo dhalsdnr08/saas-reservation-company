@@ -36,6 +36,25 @@ export function extractStaffInviteCodeFromUrl(url: string | null): string | null
   }
 }
 
+// 리뷰 작성 링크(app://review/{review_token} 또는 웹 fallback ?review_token=...)에서 토큰을 추출한다.
+export function extractReviewTokenFromUrl(url: string | null): string | null {
+  if (!url) return null;
+
+  try {
+    const parsed = new URL(url);
+
+    const queryReviewToken = parsed.searchParams.get('review_token');
+    if (queryReviewToken) return queryReviewToken;
+
+    const match = parsed.pathname.match(/\/review\/([^/]+)/);
+    if (match) return match[1];
+
+    return null;
+  } catch {
+    return null;
+  }
+}
+
 // 웹에서 실행 중일 때만 현재 주소를 기준으로 공유 가능한 초대 링크를 만들 수 있다.
 // 네이티브(iOS/Android)는 앱 전용 URL 스킴이 아직 없어 초대 코드만 안내하고 링크는 만들지 않는다.
 export function buildStaffInviteLink(inviteCode: string): string | null {
