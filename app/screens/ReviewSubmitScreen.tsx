@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import ConsentCheckbox from '../components/ConsentCheckbox';
 import StarRating from '../components/StarRating';
 import { formatMonthDayLabel } from '../lib/date';
 import { useReviewSubmitStore } from '../store/useReviewSubmitStore';
@@ -8,13 +9,29 @@ import { colors } from '../theme/colors';
 import { spacing, radius } from '../theme/spacing';
 import { typography } from '../theme/typography';
 
+// docs/legal/consent-templates.md "7. 리뷰/평점 — 리뷰 작성" 문구 그대로 사용 (변경 시 두 곳 함께 수정)
+const REVIEW_CONSENT_TEXT =
+  '[필수] 리뷰 공개에 동의합니다 — 수집 목적: 리뷰 등록 및 다른 고객에게 공개, 수집 항목: 별점, 코멘트(작성 시), 이름 일부(마스킹 표시), 보유 기간: 리뷰 삭제 요청 시 또는 예약 기록과 동일 기준(예약 완료 후 [N]년)까지. 동의하지 않으실 경우 리뷰를 등록할 수 없습니다.';
+
 interface ReviewSubmitScreenProps {
   reviewToken: string;
 }
 
 export default function ReviewSubmitScreen({ reviewToken }: ReviewSubmitScreenProps) {
-  const { status, prompt, result, rating, comment, submitErrorMessage, loadPrompt, setRating, setComment, submit } =
-    useReviewSubmitStore();
+  const {
+    status,
+    prompt,
+    result,
+    rating,
+    comment,
+    agreedToPrivacy,
+    submitErrorMessage,
+    loadPrompt,
+    setRating,
+    setComment,
+    setAgreedToPrivacy,
+    submit,
+  } = useReviewSubmitStore();
 
   useEffect(() => {
     loadPrompt(reviewToken);
@@ -109,6 +126,13 @@ export default function ReviewSubmitScreen({ reviewToken }: ReviewSubmitScreenPr
           작성한 리뷰는 이 샵의 다른 고객에게 공개돼요. 작성자 이름은 일부만 표시돼요 (예: 김ㅇㅇ).
         </Text>
 
+        <ConsentCheckbox
+          checked={agreedToPrivacy}
+          onToggle={() => setAgreedToPrivacy(!agreedToPrivacy)}
+          label={REVIEW_CONSENT_TEXT}
+          testID="review-privacy-consent-checkbox"
+        />
+
         {submitErrorMessage ? (
           <Text style={styles.errorText} testID="review-submit-error">
             {submitErrorMessage}
@@ -116,9 +140,12 @@ export default function ReviewSubmitScreen({ reviewToken }: ReviewSubmitScreenPr
         ) : null}
 
         <Pressable
-          style={[styles.submitButton, (rating < 1 || status === 'submitting') && styles.submitButtonDisabled]}
+          style={[
+            styles.submitButton,
+            (rating < 1 || !agreedToPrivacy || status === 'submitting') && styles.submitButtonDisabled,
+          ]}
           onPress={() => submit(reviewToken)}
-          disabled={rating < 1 || status === 'submitting'}
+          disabled={rating < 1 || !agreedToPrivacy || status === 'submitting'}
           testID="review-submit-button"
         >
           {status === 'submitting' ? (

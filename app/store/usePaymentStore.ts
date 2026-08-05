@@ -24,9 +24,15 @@ interface PaymentState {
   failedReason: string | null;
   pollErrorMessage: string | null;
 
+  agreedToConsent: boolean;
+  consentStatus: 'idle' | 'recording' | 'error';
+  consentErrorMessage: string | null;
+
   createIntent: (reservationId: string) => Promise<void>;
   startPolling: () => void;
   stopPolling: () => void;
+  setAgreedToConsent: (value: boolean) => void;
+  recordConsent: () => Promise<boolean>;
   reset: () => void;
 }
 
@@ -39,6 +45,10 @@ const initialState = {
   paymentStatus: null as PaymentStatus | null,
   failedReason: null as string | null,
   pollErrorMessage: null as string | null,
+
+  agreedToConsent: false,
+  consentStatus: 'idle' as 'idle' | 'recording' | 'error',
+  consentErrorMessage: null as string | null,
 };
 
 export const usePaymentStore = create<PaymentState>((set, get) => ({
@@ -102,6 +112,32 @@ export const usePaymentStore = create<PaymentState>((set, get) => ({
     if (pollTimer) clearInterval(pollTimer);
     pollTimer = null;
     set({ pollState: 'idle' });
+  },
+
+  setAgreedToConsent: (value) => set({ agreedToConsent: value }),
+
+  // consent-templates.md 8절 "결제하기 버튼 활성화 조건" — 체크박스는 버튼을 켜고 끄는 UI 게이트일 뿐이고,
+  // 실제 동의 시각은 결제 시도 직전에 이 RPC로 서버(payments.customer_consented_at)에 기록한다.
+  // intent 생성(createIntent)은 금액을 보여주기 위해 화면 진입 시 자동 호출되어 동의보다 먼저 일어나므로,
+  // 동의 기록을 그 호출에 끼워 넣지 않고 별도 RPC로 분리했다(0012 마이그레이션 참고).
+  recordConsent: async () => {
+    const { intent, agreedToConsent } = get();
+    if (!intent || !agreedToConsent) return false;
+
+    set({ consentStatus: 'recording', consentErrorMessage: null });
+
+    const { error } = await supabase.rpc('record_payment_consent', {
+      p_payment_id: intent.payment_id,
+      p_consented_at: new Date().toISOString(),
+    });
+
+    if (error) {
+      set({ consentStatus: 'error', consentErrorMessage: error.message });
+      return false;
+    }
+
+    set({ consentStatus: 'idle', consentErrorMessage: null });
+    return true;
   },
 
   reset: () => {
