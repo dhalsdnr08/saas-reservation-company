@@ -14,6 +14,7 @@ import ConsentCheckbox from '../components/ConsentCheckbox';
 import { formatDateKeyLabel, shiftDateKey, todayDateKey } from '../lib/date';
 import { formatPriceWon } from '../lib/format';
 import { buildTimeSlotOptions } from '../lib/reservationSlots';
+import PaymentStep from '../components/PaymentStep';
 import { useCustomerReservationRequestStore } from '../store/useCustomerReservationRequestStore';
 import { colors } from '../theme/colors';
 import { spacing, radius } from '../theme/spacing';
@@ -59,6 +60,8 @@ export default function CustomerReservationRequestScreen({
     agreedToPrivacy,
     submitStatus,
     submitErrorMessage,
+    reservationId,
+    paymentRequired,
     loadShopProfile,
     fetchServiceOptions,
     selectService,
@@ -71,6 +74,7 @@ export default function CustomerReservationRequestScreen({
     setCustomerField,
     setAgreedToPrivacy,
     submitRequest,
+    goToPaymentSuccessStep,
     reset,
   } = useCustomerReservationRequestStore();
 
@@ -112,7 +116,7 @@ export default function CustomerReservationRequestScreen({
   return (
     <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <ScrollView contentContainerStyle={styles.container} testID="customer-reservation-screen">
-        <StepIndicator step={step} />
+        <StepIndicator step={step} totalSteps={paymentRequired ? 5 : 4} />
 
         <Text style={styles.shopName}>{shopProfile.name}</Text>
         <Text style={styles.shopCategory}>{SHOP_CATEGORY_LABEL[shopProfile.category] ?? shopProfile.category}</Text>
@@ -336,7 +340,11 @@ export default function CustomerReservationRequestScreen({
           </View>
         ) : null}
 
-        {step === 4 ? (
+        {step === 4 && reservationId ? (
+          <PaymentStep reservationId={reservationId} onPaid={goToPaymentSuccessStep} />
+        ) : null}
+
+        {step === 5 ? (
           <View style={styles.stepBody} testID="reservation-complete">
             <View style={styles.successCircle}>
               <Text style={styles.successCheck}>✓</Text>
@@ -366,16 +374,19 @@ export default function CustomerReservationRequestScreen({
   );
 }
 
-function StepIndicator({ step }: { step: number }) {
+function StepIndicator({ step, totalSteps }: { step: number; totalSteps: number }) {
+  // 결제 없이(무료 서비스) 3단계에서 바로 완료로 건너뛴 경우, 남은 dot을 모두 "완료"로 보여준다.
+  const displayStep = Math.min(step, totalSteps);
+
   return (
     <View style={styles.stepIndicator} testID="step-indicator">
-      {[1, 2, 3, 4].map((dotStep) => (
+      {Array.from({ length: totalSteps }, (_, i) => i + 1).map((dotStep) => (
         <View
           key={dotStep}
           style={[
             styles.stepDot,
-            dotStep === step && styles.stepDotCurrent,
-            dotStep < step && styles.stepDotDone,
+            dotStep === displayStep && styles.stepDotCurrent,
+            dotStep < displayStep && styles.stepDotDone,
           ]}
         />
       ))}

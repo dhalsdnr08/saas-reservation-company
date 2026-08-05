@@ -5,7 +5,7 @@ import { colors } from '../theme/colors';
 import { spacing } from '../theme/spacing';
 import { typography } from '../theme/typography';
 
-export type SettingsSubView = 'shopInfo' | 'staff' | 'services' | 'sms' | 'reviews';
+export type SettingsSubView = 'shopInfo' | 'staff' | 'services' | 'sms' | 'reviews' | 'payments' | 'subscription';
 
 interface SettingsScreenProps {
   shop: Shop;
@@ -44,6 +44,12 @@ export default function SettingsScreen({ shop, role, onSelect }: SettingsScreenP
           <SettingsRow label="직원 관리" onPress={() => onSelect('staff')} testID="settings-row-staff" />
           <SettingsRow label="서비스 관리" onPress={() => onSelect('services')} testID="settings-row-services" />
           <SettingsRow label="문자 자동발송 설정" onPress={() => onSelect('sms')} testID="settings-row-sms" />
+
+          <View style={styles.sectionLabelWrap}>
+            <Text style={styles.sectionLabel}>매출/정산</Text>
+          </View>
+          <SettingsRow label="결제 내역" onPress={() => onSelect('payments')} testID="settings-row-payments" />
+          <SettingsRow label="구독 관리" onPress={() => onSelect('subscription')} testID="settings-row-subscription" />
         </>
       ) : null}
 

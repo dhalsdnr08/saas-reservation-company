@@ -8,6 +8,7 @@ import CustomerManagementScreen from './screens/CustomerManagementScreen';
 import CustomerReservationRequestScreen from './screens/CustomerReservationRequestScreen';
 import HomeDashboardScreen from './screens/HomeDashboardScreen';
 import NotificationInboxScreen from './screens/NotificationInboxScreen';
+import PaymentHistoryScreen from './screens/PaymentHistoryScreen';
 import ReservationCalendarScreen from './screens/ReservationCalendarScreen';
 import ReviewSubmitScreen from './screens/ReviewSubmitScreen';
 import ReviewsScreen from './screens/ReviewsScreen';
@@ -16,6 +17,7 @@ import SettingsScreen, { SettingsSubView } from './screens/SettingsScreen';
 import ShopInfoScreen from './screens/ShopInfoScreen';
 import ShopOnboardingScreen from './screens/ShopOnboardingScreen';
 import SmsSettingsScreen from './screens/SmsSettingsScreen';
+import SubscriptionScreen from './screens/SubscriptionScreen';
 import StaffInviteAcceptScreen from './screens/StaffInviteAcceptScreen';
 import StaffManagementScreen from './screens/StaffManagementScreen';
 import { useCurrentShopStore } from './store/useCurrentShopStore';
@@ -209,6 +211,10 @@ export default function App() {
       tabContent = <ServiceCatalogScreen shop={shop} onBack={() => setSettingsSubView('menu')} />;
     } else if (settingsSubView === 'sms' && currentRole === 'owner') {
       tabContent = <SmsSettingsScreen shop={shop} onBack={() => setSettingsSubView('menu')} />;
+    } else if (settingsSubView === 'payments' && currentRole === 'owner') {
+      tabContent = <PaymentHistoryScreen shop={shop} onBack={() => setSettingsSubView('menu')} />;
+    } else if (settingsSubView === 'subscription' && currentRole === 'owner') {
+      tabContent = <SubscriptionScreen shop={shop} onBack={() => setSettingsSubView('menu')} />;
     } else if (settingsSubView === 'reviews') {
       // 리뷰는 팀 공유(오너+직원 조회), 답글 작성만 화면 내부에서 role로 제한한다.
       tabContent = <ReviewsScreen shop={shop} role={currentRole} onBack={() => setSettingsSubView('menu')} />;
