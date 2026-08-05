@@ -25,3 +25,4 @@
 - [2026-08-03] [운영] 완료 - 일일 보고서 작성, 다음 기능 제안 완료 (관련 파일: outbox/daily-report-2026-08-03.md, topic/next-feature-suggestion.md)
 - [2026-08-04] [운영] 이상 상황 - Supabase 실 DB 블로커에 이어 오늘 작성된 마이그레이션 `0010_reviews.sql`까지 미적용 상태로 누적됐습니다(사람 개입 필요, `supabase/README.md` 참고). 법무 회신 대기도 2건으로 늘었습니다(`inbox/legal-request-2026-08-03.md` 2일째, `inbox/legal-request-2026-08-04.md` 신규) — 둘 다 회신 전까지 정식 프로덕션 공개 보류가 권고돼 있어 백로그 10·11번의 공개 가능 여부가 여기 막혀 있습니다. `topic/feature.md`는 정상적으로 비어 있어 개발 부서 처리 실패는 아닙니다. Slack 커넥터 미연결로 요약 전송 생략함.
 - [2026-08-04] [운영] 완료 - 일일 보고서 작성, 다음 기능 제안 완료 (관련 파일: outbox/daily-report-2026-08-04.md, topic/next-feature-suggestion.md)
+- [2026-08-05] [운영] 완료 - 일일 보고서 작성, 다음 기능 제안 완료. 신규 마이그레이션 0009~0012 4건 미적용 누적(사람 개입 필요), PG사 미선정(신규 블로커)을 특이사항으로 기록. inbox는 오늘 완전히 소진됨(디자인·법무 요청 누적 미회신 없음). 백로그 1~12번 모두 구현 완료, 다음 제안은 백로그 13번(관리자 대시보드). Slack 커넥터 미연결로 요약 전송 생략함 (관련 파일: outbox/daily-report-2026-08-05.md, topic/next-feature-suggestion.md)
