@@ -47,4 +47,13 @@
 12. **결제 연동** — (구현 완료 1차, 미검증, 디자인/법무 검토 대기중) 12-1) 고객 서비스 비용(일반 PG 연동): 고객용 예약 신청 4단계로 결제 단계 추가(`PaymentStep`), 금액은 `create_payment_intent` RPC가 `services.price`에서 직접 계산(클라이언트가 보낸 값 불신), 결제 성공/실패는 `get_payment_status` 폴링으로만 반영(클라이언트 단독 처리 금지). 결제 확정은 `process_payment_webhook`(anon/authenticated에 grant하지 않음 — service_role 전용) 하나뿐이며, `supabase/functions/pg-webhook`(HMAC 서명 검증 후 이 함수 호출)이 유일한 호출 경로. 12-2) 샵 구독료: `shop_subscriptions` 테이블(샵 생성 시 14일 체험 자동 부여) + 오너 전용 조회 화면(`SubscriptionScreen`), 웹 결제 딥링크로만 유도(앱 내 결제 UI 없음). 매출/정산 데이터(`payments`, `shop_subscriptions`) RLS는 오너 전용 select만 허용, 직원용 정책은 아예 두지 않음(`is_shop_owner`만 매칭). PG 제공사는 아직 미정이라 `app/lib/mockPg.ts`가 자리표시자 체크아웃 URL을 만듦(`supabase/migrations/0011_payments.sql`, `supabase/functions/pg-webhook`).
 13. 관리자 대시보드 (매출/예약 통계 — 오너 전용)
 
+## 디자인 안정화 단계 (백로그 14번, 신규 기능 추가 전 필수)
+13개 기능 구현이 끝나면, 새 기능 추가보다 UI/UX 완성도를 우선 작업한다.
+- 14-1. 배경/카드 대비 강화 (그림자 도입, inbox/design-request-2026-08-06-02.md)
+- 14-2. 직원별 컬럼 캘린더로 전환 (inbox/design-request-2026-08-06-01.md)
+- 14-3. 아이콘 세트 전면 적용 (lucide-react-native, 탭바 포함 — 여전히 이모지 상태)
+- 14-4. 빈 상태 일러스트 확정 및 전 화면 적용
+- 14-5. 홈 화면 정보 밀도 개선 (이니셜 아바타, 이번 주 요약 카드)
+- 14-6. 전체 화면 실사용 QA (Mac 시뮬레이터로 화면별 직접 확인) — 이 항목 완료 전까지 15번 이후 신규 기능 백로그 추가 금지
+
 이 문서는 프로젝트 방향이 바뀌면 직접 수정해서 사용하세요. 모든 부서가 작업 전 이 파일을 참고합니다.
