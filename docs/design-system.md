@@ -31,6 +31,8 @@
 
 **원칙 — 빨강(danger)은 비즈니스 상태에 쓰지 않는다.** `outbox/design-reservation-calendar-2026-07-29.md`에서 이미 결정한 대로, 예약 취소는 사장님 입장에서 "위험"이 아니라 "일상적으로 발생하는 상태 변화"입니다. `danger`를 취소 같은 정상 비즈니스 흐름에 쓰면 실제 에러(네트워크 실패 등)와 시각적으로 구분이 안 되어 경고 피로(alert fatigue)가 생깁니다. **`danger`는 앱이 뭔가 실패했을 때만 쓰고, 비즈니스 상태 전환에는 절대 쓰지 않습니다.**
 
+**보완(2026-08-05, 결제/구독 화면 검토)** — "비즈니스 상태 전환"과 "실패"를 가르는 기준은 상태의 이름이 아니라 **그 전환이 의도되고 정상적으로 종료된 흐름인가, 아니면 완료돼야 할 것이 완료되지 않은 것인가**입니다. 예약 취소·결제 취소·환불 완료는 모두 전자(neutral)이고, 결제 실패·구독 결제 지연/만료는 후자(danger)입니다. 후자는 원인이 앱의 기술적 오류가 아니어도(카드 거절, 구독 미납 등 사용자/PG 쪽 사유여도) danger를 씁니다 — "네트워크 실패, 조회 실패"는 이 원칙의 예시일 뿐 전부가 아니며, 핵심은 "완료돼야 할 것이 완료되지 않았는가"입니다(`outbox/design-payment-review-2026-08-05.md` 2·3절).
+
 ### 1-2. 상태(status) 배지 — 공통 매핑
 
 예약 상태는 화면마다(운영자 캘린더, 고객 조회 등) 반복해서 나타나므로 색 매핑을 여기서 한 번만 정의하고 모든 화면이 참조합니다.
@@ -47,6 +49,26 @@
 ### 1-3. 왜 이 컬러인가 (레퍼런스 대비)
 
 요청서가 언급한 공비서/네이버예약류 앱은 대부분 파랑/초록 계열 "믿을 수 있는 SaaS" 톤이거나, 뷰티 카테고리 특유의 파스텔 톤입니다. 이 제품은 골프레슨부터 눈썹스튜디오까지 업종을 가리지 않는 멀티 카테고리 SaaS이므로, 특정 업종에 치우친 색(스포츠 그린, 뷰티 파스텔) 대신 **따뜻한 오프화이트 + 잉크 네이비 + 코럴 액센트**로 "내 사업을 운영한다"는 확신을 주는 중립적이면서도 흔한 회색 SaaS 템플릿은 아닌 톤을 유지합니다 (`outbox/design-shop-onboarding-2026-07-27.md` 0절에서 최초 정의).
+
+### 1-4. 결제/구독 상태 배지 매핑
+
+결제(`PaymentHistoryScreen`)와 구독(`SubscriptionScreen`)은 예약과 다른 도메인이라 1-2절 표와 분리해 여기서 정의합니다.
+
+| 상태 | 배지 배경 | 배지 텍스트 | 화면 |
+|---|---|---|---|
+| 결제 대기(pending) | `neutralSurface` | `ink.400` | `PaymentHistoryScreen` |
+| 결제 완료(paid) | `success.tint` | `success` | `PaymentHistoryScreen` |
+| 결제 실패(failed) | `danger.tint` | `danger` | `PaymentHistoryScreen` |
+| 결제 취소(cancelled) | `neutralSurface` | `ink.400` | `PaymentHistoryScreen` |
+| 환불 요청됨(refund_requested) | `neutralSurface` | `ink.400` | `PaymentHistoryScreen` |
+| 환불 완료(refunded) | `neutralSurface` | `ink.400` | `PaymentHistoryScreen` |
+| 체험 기간(trialing) | `accent.tint` | `accent` | `SubscriptionScreen` |
+| 활성(active) | `success.tint` | `success` | `SubscriptionScreen` |
+| 결제 지연(past_due) | `danger.tint` | `danger` | `SubscriptionScreen` |
+| 만료됨(expired) | `danger.tint` | `danger` | `SubscriptionScreen` |
+
+- 결제의 `pending`이 예약의 "대기"(1-2절, accent)와 다른 색인 이유: 예약의 대기는 오너가 승인/거절을 **결정해야 하는 액션 대기** 상태라 accent(주목)를 쓰지만, 결제 내역의 `pending`은 오너가 화면 안에서 할 수 있는 액션이 없는 **정보성** 상태(대부분 고객이 결제를 완료하지 않고 이탈한 경우)라 neutral을 씁니다.
+- `refunded`는 1차 구현 시 danger로 임시 매핑됐던 것을 neutral로 정정한 값이고, `expired`는 반대로 neutral이었던 것을 danger로 정정한 값입니다 — 근거는 1-1절 보완 원칙과 `outbox/design-payment-review-2026-08-05.md` 2·3절 참고. `expired`가 `past_due`보다 심각도가 낮게 보이면 안 되므로 둘 다 danger로 통일합니다.
 
 ---
 
@@ -144,6 +166,16 @@
 - 행 헤더(라벨 + 토글/버튼)를 탭하면 그 행 바로 아래에 `editor` 블록이 펼쳐짐(상단 `border` 1px로 헤더와 구분)
 - 한 번에 하나만 펼치는 화면(예: `SmsSettingsScreen`의 `expandedKey`)과, 펼침 자체가 화면 유일 액션이라 여러 개를 동시에 열어도 되는 화면(예: `StaffManagementScreen`의 폼 토글)이 있을 수 있음 — 화면 성격에 맞게 판단
 - 이전 설계 문서(`outbox/design-staff-management-2026-07-30.md`, `outbox/design-ia-navigation-2026-07-31.md` 6-(2)절)가 "바텀시트 재사용"이라 적었던 부분은 실제로는 이 인라인 확장 패턴으로 구현됨(`outbox/design-sms-settings-review-2026-08-04.md` 참고) — **바텀시트는 아직 이 프로젝트에 존재하지 않는 컴포넌트이므로, 새 설계에서 "바텀시트"를 기본값으로 참조하지 말고 이 절을 먼저 검토할 것**
+
+### 4-7. 외부 결제 대기 상태
+
+결제(`PaymentStep`)처럼 화면이 외부 사이트(PG 체크아웃)로 나갔다가 돌아오는 것을 기다려야 하는 흐름에서는, **"아직 안 나갔을 때"와 "나갔다가 돌아와서 기다리는 중"을 반드시 시각적으로 구분**합니다. 두 상태를 구분하지 않으면 아직 버튼도 안 눌렀는데 "결과를 확인하는 중"이라는 문구가 보이는 모순이 생깁니다.
+
+- **나가기 전**: Primary(`accent`) 버튼 + 다음에 무슨 일이 일어나는지 알려주는 캡션(예: "버튼을 누르면 결제 페이지로 이동해요")
+- **나갔다 온 후(대기 중)**: 버튼은 4-1절 위계에 따라 Ghost로 격하하고 라벨도 재진입 의미("결제 페이지 다시 열기")로 바꿈. 그 아래 스피너 + 상태 문구를 그 상태만의 전용 블록으로 분리해 화면이 비어 보이지 않게 함
+- 이 전환은 컴포넌트 로컬 상태(예: `hasOpenedCheckout`)로 관리하고, 서버 폴링 상태(store)와는 분리합니다 — 폴링은 인텐트가 만들어지자마자 시작되지만, 사용자가 실제로 나갔는지는 로컬 UI 상태만 압니다.
+
+첫 적용 사례: `outbox/design-payment-review-2026-08-05.md` 1절.
 
 ---
 
