@@ -10,7 +10,8 @@ type ServicesStatus = 'idle' | 'loading' | 'ready' | 'error';
 type SlotsStatus = 'idle' | 'loading' | 'ready' | 'error';
 type SubmitStatus = 'idle' | 'submitting' | 'success' | 'error';
 
-export type CustomerReservationStep = 1 | 2 | 3 | 4;
+// step 4(결제)는 선택한 서비스 가격이 0원보다 클 때만 거치고, 무료 서비스는 3에서 바로 5(완료)로 간다.
+export type CustomerReservationStep = 1 | 2 | 3 | 4 | 5;
 
 const EXCLUSION_VIOLATION_CODE = '23P01';
 
@@ -40,6 +41,10 @@ interface CustomerReservationRequestState {
   submitStatus: SubmitStatus;
   submitErrorMessage: string | null;
 
+  // 예약 insert 성공 후 채워짐. 결제가 필요한 경우(paymentRequired) usePaymentStore가 이 id로 결제를 시작한다.
+  reservationId: string | null;
+  paymentRequired: boolean;
+
   loadShopProfile: (shopId: string) => Promise<void>;
   fetchServiceOptions: (shopId: string) => Promise<void>;
   selectService: (serviceId: string) => void;
@@ -52,6 +57,7 @@ interface CustomerReservationRequestState {
   setCustomerField: (field: 'customerName' | 'customerPhone' | 'memo', value: string) => void;
   setAgreedToPrivacy: (value: boolean) => void;
   submitRequest: (shopId: string) => Promise<void>;
+  goToPaymentSuccessStep: () => void;
   reset: () => void;
 }
 
@@ -80,6 +86,9 @@ const initialState = {
 
   submitStatus: 'idle' as SubmitStatus,
   submitErrorMessage: null as string | null,
+
+  reservationId: null as string | null,
+  paymentRequired: false,
 };
 
 export const useCustomerReservationRequestStore = create<CustomerReservationRequestState>(
@@ -218,22 +227,36 @@ export const useCustomerReservationRequestStore = create<CustomerReservationRequ
         const endAt = new Date(startAt.getTime() + service.duration_minutes * 60 * 1000);
         const consentedAt = new Date().toISOString();
 
-        const { error } = await supabase.from('reservations').insert({
-          shop_id: shopId,
-          customer_name: customerName.trim(),
-          customer_phone: customerPhone.trim(),
-          service_name: service.name,
-          start_at: startAt.toISOString(),
-          end_at: endAt.toISOString(),
-          status: 'pending',
-          memo: memo.trim() || null,
-          customer_consent_source: 'self_service',
-          customer_consented_at: consentedAt,
-        });
+        const { data: inserted, error } = await supabase
+          .from('reservations')
+          .insert({
+            shop_id: shopId,
+            customer_name: customerName.trim(),
+            customer_phone: customerPhone.trim(),
+            service_id: service.id,
+            service_name: service.name,
+            start_at: startAt.toISOString(),
+            end_at: endAt.toISOString(),
+            status: 'pending',
+            memo: memo.trim() || null,
+            customer_consent_source: 'self_service',
+            customer_consented_at: consentedAt,
+          })
+          .select('id')
+          .single();
 
         if (error) throw error;
 
-        set({ submitStatus: 'success', submitErrorMessage: null, step: 4 });
+        // 가격이 0원인 서비스(예: 무료 상담)는 결제 단계를 건너뛰고 바로 완료 화면으로 간다.
+        const requiresPayment = service.price > 0;
+
+        set({
+          submitStatus: 'success',
+          submitErrorMessage: null,
+          reservationId: inserted.id,
+          paymentRequired: requiresPayment,
+          step: requiresPayment ? 4 : 5,
+        });
       } catch (err) {
         const code = (err as { code?: string } | null)?.code;
 
@@ -262,5 +285,7 @@ export const useCustomerReservationRequestStore = create<CustomerReservationRequ
         serviceOptions: get().serviceOptions,
         servicesStatus: get().servicesStatus,
       }),
+
+    goToPaymentSuccessStep: () => set({ step: 5 }),
   })
 );

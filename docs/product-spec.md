@@ -44,7 +44,7 @@
 9. **고객 관리(CRM)** — (구현 완료, 미검증, 법무 검토 대기중) 신규 `customers` 테이블 없이 `reservations`를 전화번호(없으면 이름) 기준으로 클라이언트에서 그룹핑해 고객별 방문 이력/재방문 여부(취소 제외 2회 이상)를 보여줌(`CustomerManagementScreen`). 오너/직원 팀 공유.
 10. 문자 자동발송 설정 — 예약 3일전/1일전/당일 타이밍 선택 + 문구 커스텀, 실제 발송 채널(카카오 알림톡/SMS) 연동 (6번 알림함의 후속)
 11. **리뷰/평점** — (구현 완료, 미검증, 법무 검토 대기중) 고객용 `ReviewSubmitScreen`(`?review_token=...` 익명 링크, 별점 1~5 + 코멘트, 이미 작성됨/무효 링크 상태 분기)과 오너/직원용 `ReviewsScreen`(설정 > 리뷰 관리, 팀 공유 조회 + 오너 전용 답글)을 구현. "완료" 판정은 신규 컬럼 없이 `status='confirmed' AND end_at < now()`로 파생(CRM·SMS 설정과 동일 원칙). 리뷰 토큰 발급(`issue_shop_review_tokens`)은 SMS 리마인드(10번)와 동일하게 pg_cron이 없어 오너/직원 앱의 알림함 폴링에 편승 — 실제 고객에게 링크를 전달할 발송 채널 연동은 범위 밖(`supabase/migrations/0010_reviews.sql`).
-12. 결제 연동 — 12-1) 고객 서비스 비용(일반 PG 연동), 12-2) 샵 구독료(웹 대시보드에서 처리, 앱은 구독 상태 조회만 — 앱스토어 인앱결제 규정 회피)
+12. **결제 연동** — (구현 완료 1차, 미검증, 디자인/법무 검토 대기중) 12-1) 고객 서비스 비용(일반 PG 연동): 고객용 예약 신청 4단계로 결제 단계 추가(`PaymentStep`), 금액은 `create_payment_intent` RPC가 `services.price`에서 직접 계산(클라이언트가 보낸 값 불신), 결제 성공/실패는 `get_payment_status` 폴링으로만 반영(클라이언트 단독 처리 금지). 결제 확정은 `process_payment_webhook`(anon/authenticated에 grant하지 않음 — service_role 전용) 하나뿐이며, `supabase/functions/pg-webhook`(HMAC 서명 검증 후 이 함수 호출)이 유일한 호출 경로. 12-2) 샵 구독료: `shop_subscriptions` 테이블(샵 생성 시 14일 체험 자동 부여) + 오너 전용 조회 화면(`SubscriptionScreen`), 웹 결제 딥링크로만 유도(앱 내 결제 UI 없음). 매출/정산 데이터(`payments`, `shop_subscriptions`) RLS는 오너 전용 select만 허용, 직원용 정책은 아예 두지 않음(`is_shop_owner`만 매칭). PG 제공사는 아직 미정이라 `app/lib/mockPg.ts`가 자리표시자 체크아웃 URL을 만듦(`supabase/migrations/0011_payments.sql`, `supabase/functions/pg-webhook`).
 13. 관리자 대시보드 (매출/예약 통계 — 오너 전용)
 
 이 문서는 프로젝트 방향이 바뀌면 직접 수정해서 사용하세요. 모든 부서가 작업 전 이 파일을 참고합니다.
