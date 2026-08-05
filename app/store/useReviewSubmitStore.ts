@@ -14,11 +14,13 @@ interface ReviewSubmitState {
   result: ReviewSubmitResult | null;
   rating: number;
   comment: string;
+  agreedToPrivacy: boolean;
   submitErrorMessage: string | null;
 
   loadPrompt: (token: string) => Promise<void>;
   setRating: (value: number) => void;
   setComment: (value: string) => void;
+  setAgreedToPrivacy: (value: boolean) => void;
   submit: (token: string) => Promise<void>;
 }
 
@@ -28,6 +30,7 @@ export const useReviewSubmitStore = create<ReviewSubmitState>((set, get) => ({
   result: null,
   rating: 0,
   comment: '',
+  agreedToPrivacy: false,
   submitErrorMessage: null,
 
   loadPrompt: async (token) => {
@@ -47,7 +50,7 @@ export const useReviewSubmitStore = create<ReviewSubmitState>((set, get) => ({
         return;
       }
 
-      set({ status: 'form', prompt, rating: 0, comment: '' });
+      set({ status: 'form', prompt, rating: 0, comment: '', agreedToPrivacy: false });
     } catch {
       set({ status: 'invalid', prompt: null });
     }
@@ -55,12 +58,17 @@ export const useReviewSubmitStore = create<ReviewSubmitState>((set, get) => ({
 
   setRating: (value) => set({ rating: value }),
   setComment: (value) => set({ comment: value }),
+  setAgreedToPrivacy: (value) => set({ agreedToPrivacy: value }),
 
   submit: async (token) => {
-    const { rating, comment } = get();
+    const { rating, comment, agreedToPrivacy } = get();
 
     if (rating < 1) {
       set({ submitErrorMessage: '별점을 선택해주세요.' });
+      return;
+    }
+    if (!agreedToPrivacy) {
+      set({ submitErrorMessage: '리뷰 공개에 동의해주세요.' });
       return;
     }
 
@@ -68,7 +76,12 @@ export const useReviewSubmitStore = create<ReviewSubmitState>((set, get) => ({
 
     try {
       const { data, error } = await supabase
-        .rpc('submit_review', { p_review_token: token, p_rating: rating, p_comment: comment.trim() || null })
+        .rpc('submit_review', {
+          p_review_token: token,
+          p_rating: rating,
+          p_comment: comment.trim() || null,
+          p_consented_at: new Date().toISOString(),
+        })
         .maybeSingle();
 
       if (error) {
