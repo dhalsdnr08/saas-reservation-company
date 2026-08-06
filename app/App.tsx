@@ -4,6 +4,7 @@ import { StatusBar } from 'expo-status-bar';
 import BottomTabBar, { MainTab } from './components/BottomTabBar';
 import { todayDateKey } from './lib/date';
 import { extractReviewTokenFromUrl, extractShopIdFromUrl, extractStaffInviteCodeFromUrl } from './lib/route';
+import AdminDashboardScreen from './screens/AdminDashboardScreen';
 import CustomerManagementScreen from './screens/CustomerManagementScreen';
 import CustomerReservationRequestScreen from './screens/CustomerReservationRequestScreen';
 import HomeDashboardScreen from './screens/HomeDashboardScreen';
@@ -211,6 +212,8 @@ export default function App() {
       tabContent = <ServiceCatalogScreen shop={shop} onBack={() => setSettingsSubView('menu')} />;
     } else if (settingsSubView === 'sms' && currentRole === 'owner') {
       tabContent = <SmsSettingsScreen shop={shop} onBack={() => setSettingsSubView('menu')} />;
+    } else if (settingsSubView === 'dashboard' && currentRole === 'owner') {
+      tabContent = <AdminDashboardScreen shop={shop} onBack={() => setSettingsSubView('menu')} />;
     } else if (settingsSubView === 'payments' && currentRole === 'owner') {
       tabContent = <PaymentHistoryScreen shop={shop} onBack={() => setSettingsSubView('menu')} />;
     } else if (settingsSubView === 'subscription' && currentRole === 'owner') {
