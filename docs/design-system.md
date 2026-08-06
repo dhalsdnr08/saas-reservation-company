@@ -15,7 +15,7 @@
 
 | 토큰 | 값 | 용도 |
 |---|---|---|
-| `color.bg` | `#FBF9F6` | 전체 화면 배경 (순백 대신 따뜻한 오프화이트) |
+| `color.bg` | `#F1EEE6`(2026-08-06 조정, 이전 `#FBF9F6` — 1-5절 참고) | 전체 화면 배경 (순백 대신 따뜻한 오프화이트) |
 | `color.surface` | `#FFFFFF` | 카드, 입력창, 바텀시트 배경 |
 | `color.border` | `#E4E1DA` | 기본 테두리 |
 | `color.ink.900` | `#1B1F3B` | 타이틀, 본문 강조, Primary 버튼 배경 — 잉크 네이비 |
@@ -69,6 +69,14 @@
 
 - 결제의 `pending`이 예약의 "대기"(1-2절, accent)와 다른 색인 이유: 예약의 대기는 오너가 승인/거절을 **결정해야 하는 액션 대기** 상태라 accent(주목)를 쓰지만, 결제 내역의 `pending`은 오너가 화면 안에서 할 수 있는 액션이 없는 **정보성** 상태(대부분 고객이 결제를 완료하지 않고 이탈한 경우)라 neutral을 씁니다.
 - `refunded`는 1차 구현 시 danger로 임시 매핑됐던 것을 neutral로 정정한 값이고, `expired`는 반대로 neutral이었던 것을 danger로 정정한 값입니다 — 근거는 1-1절 보완 원칙과 `outbox/design-payment-review-2026-08-05.md` 2·3절 참고. `expired`가 `past_due`보다 심각도가 낮게 보이면 안 되므로 둘 다 danger로 통일합니다.
+
+### 1-5. 배경 명도 + 카드 그림자 (2026-08-06)
+
+`color.bg`(`#FBF9F6`)와 `color.surface`(`#FFFFFF`)의 명도 대비가 1.05:1로 사실상 육안 구분이 안 되는 수준이었습니다(`outbox/design-bg-contrast-2026-08-06.md` 0절 실측). 아래 두 가지로 대응합니다.
+
+- `color.bg`를 `#FBF9F6` → **`#F1EEE6`**로 한 단계 진하게 조정합니다(`bg` vs `surface` 대비 1.05:1 → 1.16:1). 텍스트 대비는 충분히 확인함(`ink.600` on `#F1EEE6` = 7.02:1, `ink.400` on `#F1EEE6` = 2.84:1 — 안전).
+- 배경색만으로는 카드 구분이 충분히 개선되지 않아(더 진하게 하면 오히려 `border`와 `bg`가 가까워져 테두리가 묻히는 역효과가 생김), **카드 구분의 실제 주역은 그림자**로 둡니다. `surface`(흰색) 카드에만 신규 토큰 `shadow.card`(그림자 색은 순검정 대신 `ink.900` 기반, `shadowOpacity: 0.08`, `shadowRadius: 8`, `shadowOffset: {0, 2}`, Android `elevation: 2`)를 적용합니다. `neutralSurface`(연회색, 예: 지표 카드) 배경 카드는 "배경에 파묻힌 인셋 영역"이라는 다른 시각 언어라 그림자 적용 대상에서 **제외**합니다.
+- 상세: `outbox/design-bg-contrast-2026-08-06.md`. 4-3절(카드)에도 반영.
 
 ---
 
@@ -146,6 +154,7 @@
 
 - `surface` 배경, `border` 1px, radius `radius.lg`(14px), 내부 패딩 `space.lg`(16px)
 - 상태를 표현해야 하는 카드(예약 카드 등)는 좌측에 4px 상태 컬러 바 (1-2 상태 매핑 참고)
+- **그림자(2026-08-06, 1-5절)**: `surface` 배경 카드에는 `shadow.card` 토큰(7절 코드 참고)을 적용해 배경과의 구분을 강화한다. `neutralSurface` 배경 카드(지표 칩 등)는 적용 대상이 아니다(1-5절 참고).
 
 ### 4-4. 체크박스
 
@@ -176,6 +185,18 @@
 - 이 전환은 컴포넌트 로컬 상태(예: `hasOpenedCheckout`)로 관리하고, 서버 폴링 상태(store)와는 분리합니다 — 폴링은 인텐트가 만들어지자마자 시작되지만, 사용자가 실제로 나갔는지는 로컬 UI 상태만 압니다.
 
 첫 적용 사례: `outbox/design-payment-review-2026-08-05.md` 1절.
+
+### 4-8. 컬럼형 스케줄 그리드 (2026-08-06)
+
+`ReservationCalendarScreen`처럼 "직원별 컬럼 × 시간대별 행"으로 하루를 보여줘야 하는 화면에서 쓰는 패턴입니다. 이 프로젝트에는 캘린더/제스처 전용 라이브러리가 없어(`app/package.json` 확인) RN 코어 컴포넌트만으로 구현합니다.
+
+- 그리드 전체(헤더 행 + 시간 행)를 **가로 `ScrollView`** 하나로 감싸 헤더와 본문이 항상 같은 좌우 위치에서 함께 움직이게 합니다.
+- 그 안에 **세로 `ScrollView`(`stickyHeaderIndices={[0]}`)**를 두어 0번째 자식(헤더 행)만 세로 스크롤 시 상단에 고정합니다.
+- 즉 `가로 ScrollView > 세로 ScrollView(sticky header) > [헤더 행, 시간 행...]` 구조.
+- 각 컬럼 안의 항목(예약 등)은 시작~종료 구간에 걸치는 하나의 블록으로, 절대 위치(`top`/`height`를 시간 오프셋으로 계산)로 배치합니다 — RN의 흔한 "day-view 캘린더" 구현 방식입니다.
+- 빈 칸은 점선(dashed) 테두리로 구분하고, 항목 색은 이 문서의 기존 상태 매핑(1-2절 등)을 그대로 재사용합니다(그리드 전용 신규 컬러를 만들지 않음).
+- 상세 정보는 별도 오버레이가 아니라 4-6절 인라인 확장 패턴으로 그리드 바로 아래에 펼칩니다.
+- 첫 적용 사례: `outbox/design-staff-column-calendar-2026-08-06.md`(직원별 컬럼 캘린더).
 
 ---
 
@@ -217,7 +238,7 @@
 ```ts
 // app/theme/colors.ts
 export const colors = {
-  bg: '#FBF9F6',
+  bg: '#F1EEE6', // 2026-08-06 조정 (이전 #FBF9F6) — 1-5절 참고
   surface: '#FFFFFF',
   border: '#E4E1DA',
   ink900: '#1B1F3B',
@@ -236,6 +257,17 @@ export const statusColors = {
   pending: { bg: colors.accentTint, text: colors.accent },
   confirmed: { bg: colors.successTint, text: colors.success },
   cancelled: { bg: colors.neutralSurface, text: colors.ink400 },
+} as const;
+
+// 2026-08-06 신규 — surface(흰색) 카드 전용 그림자. neutralSurface 카드에는 적용하지 않는다(1-5절).
+export const shadow = {
+  card: {
+    shadowColor: colors.ink900,
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.08,
+    shadowRadius: 8,
+    elevation: 2, // Android
+  },
 } as const;
 ```
 
