@@ -80,3 +80,39 @@ export function currentWeekRangeKeys(dateKey: string = todayDateKey()): [string,
   end.setDate(start.getDate() + 7);
   return [toDateKey(start), toDateKey(end)];
 }
+
+// 날짜키(YYYY-MM-DD)가 실제로 존재하는 날짜인지 검증한다(예: 2026-02-30 같은 값을 걸러냄).
+// 관리자 대시보드의 "직접 선택" 기간 입력 검증에 쓰인다.
+export function isValidDateKey(value: string): boolean {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const [y, m, d] = value.split('-').map(Number);
+  const date = new Date(y, m - 1, d);
+  return date.getFullYear() === y && date.getMonth() === m - 1 && date.getDate() === d;
+}
+
+// 날짜키의 하루 시작 시각(로컬)을 ISO 문자열로 반환한다. 기간 필터를 [시작, 종료 다음날) 형태의
+// 반열린 구간으로 서버/클라이언트 양쪽에서 일관되게 다루기 위한 헬퍼.
+export function dateKeyToRangeStartIso(dateKey: string): string {
+  const [y, m, d] = dateKey.split('-').map(Number);
+  return new Date(y, m - 1, d, 0, 0, 0, 0).toISOString();
+}
+
+// [dateKey, dateKey] 구간을 반열린 구간으로 다루기 위한 종료 경계(다음날 0시, exclusive) ISO 문자열.
+export function dateKeyToRangeEndExclusiveIso(dateKey: string): string {
+  return dateKeyToRangeStartIso(shiftDateKey(dateKey, 1));
+}
+
+// "최근 N일" 프리셋 범위를 [시작일, 종료일](양끝 포함) 날짜키 쌍으로 반환한다(오늘 포함 N일).
+export function presetRangeKeys(days: number, today: string = todayDateKey()): [string, string] {
+  return [shiftDateKey(today, -(days - 1)), today];
+}
+
+// 두 날짜키 사이의 일수(양 끝 포함)를 반환한다. 관리자 대시보드의 "직접 선택" 기간 길이 제한 검증용.
+export function dateKeyRangeLengthDays(startDateKey: string, endDateKey: string): number {
+  const [sy, sm, sd] = startDateKey.split('-').map(Number);
+  const [ey, em, ed] = endDateKey.split('-').map(Number);
+  const start = new Date(sy, sm - 1, sd);
+  const end = new Date(ey, em - 1, ed);
+  const msPerDay = 24 * 60 * 60 * 1000;
+  return Math.round((end.getTime() - start.getTime()) / msPerDay) + 1;
+}
