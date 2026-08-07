@@ -25,6 +25,10 @@ interface ReservationCalendarState {
   listStatus: ListStatus;
   listErrorMessage: string | null;
   staffOptions: Staff[];
+  // 상태(status) 구분 없는 전체 직원 이름 맵. 직원별 컬럼 캘린더의 "미배정" 컬럼이 해제(revoked)된
+  // 직원이 과거 담당했던 예약의 원래 담당자 이름을 계속 보여줘야 해서 필요하다(staffOptions는
+  // status='active'만 담아 이 용도로는 부족함) — outbox/design-staff-column-calendar-2026-08-06.md 1절.
+  allStaffNameById: Record<string, string>;
   serviceOptions: Service[];
   formVisible: boolean;
   form: ReservationFormInput;
@@ -38,6 +42,9 @@ interface ReservationCalendarState {
   fetchStaffOptions: (shopId: string) => Promise<void>;
   fetchServiceOptions: (shopId: string) => Promise<void>;
   toggleForm: () => void;
+  // 직원별 컬럼 캘린더의 빈 슬롯을 탭했을 때 담당 직원·시작 시각을 미리 채운 채로 폼을 연다
+  // (설계 문서 2절 "빈 슬롯 탭" 인터랙션).
+  openFormPrefilled: (staffId: string | null, time: string) => void;
   setFormField: <K extends keyof ReservationFormInput>(field: K, value: ReservationFormInput[K]) => void;
   submitReservation: (shopId: string) => Promise<void>;
   updateStatus: (shopId: string, reservationId: string, status: ReservationStatus) => Promise<void>;
@@ -49,6 +56,7 @@ export const useReservationCalendarStore = create<ReservationCalendarState>((set
   listStatus: 'idle',
   listErrorMessage: null,
   staffOptions: [],
+  allStaffNameById: {},
   serviceOptions: [],
   formVisible: false,
   form: initialForm,
@@ -87,17 +95,23 @@ export const useReservationCalendarStore = create<ReservationCalendarState>((set
   },
 
   // 팀 전체 직원 목록 (담당자 배정 선택지 + 예약 카드에 담당자 이름 표시용).
-  // 오너는 전체, 직원은 같은 샵의 활성 동료까지 RLS로 조회 가능하다.
+  // 오너는 전체, 직원은 같은 샵의 활성 동료까지 RLS로 조회 가능하다(0005 staff_select_team_members
+  // 정책은 status로 대상 행을 거르지 않으므로 상태 필터 없이 조회해도 invited/revoked까지 함께
+  // 내려온다 — 이걸 이용해 status 필터를 서버가 아닌 클라이언트에서 걸고, 해제된 직원 이름은
+  // allStaffNameById로 따로 보관해 컬럼 캘린더의 "미배정" 컬럼에서 재사용한다).
   fetchStaffOptions: async (shopId) => {
     const { data, error } = await supabase
       .from('staff')
       .select('id,shop_id,name,phone,status,invite_code,invited_at,accepted_at')
       .eq('shop_id', shopId)
-      .eq('status', 'active')
       .order('accepted_at', { ascending: true });
 
     if (!error) {
-      set({ staffOptions: data ?? [] });
+      const all = data ?? [];
+      set({
+        staffOptions: all.filter((member) => member.status === 'active'),
+        allStaffNameById: Object.fromEntries(all.map((member) => [member.id, member.name])),
+      });
     }
   },
 
@@ -122,6 +136,14 @@ export const useReservationCalendarStore = create<ReservationCalendarState>((set
       formErrorMessage: null,
       form: state.formVisible ? state.form : initialForm,
     })),
+
+  openFormPrefilled: (staffId, time) =>
+    set({
+      formVisible: true,
+      formStatus: 'idle',
+      formErrorMessage: null,
+      form: { ...initialForm, staffId, startTime: time },
+    }),
 
   setFormField: (field, value) =>
     set((state) => ({ form: { ...state.form, [field]: value } })),

@@ -16,6 +16,11 @@ export const colors = {
   // 리뷰/평점(백로그 11번) 전용 톤. 상태(대기/확정/취소)도 CTA도 아닌 "사용자가 남긴 평가"라
   // accent와는 색상환에서 떨어진 딥 앰버를 별도로 둔다(outbox/design-reviews-2026-08-02.md 1절).
   rating: '#C9962E',
+  // 직원 구분용 아바타 컬러 팔레트(outbox/design-staff-management-2026-07-30.md 1절 최초 정의,
+  // 상태색 계열과 겹치지 않는 차분한 색만 사용). staffOptions 배열 순서로 인덱싱하고,
+  // 5명 초과 시 순환 재사용한다(app/lib/staffColor.ts). 새 예약 폼의 담당 직원 칩, 예약 카드
+  // 담당자 줄, 직원별 컬럼 캘린더(docs/design-system.md 4-8절) 헤더에서 공통으로 재사용한다.
+  staff: ['#5B7FA6', '#8B6BA6', '#4A9B8F', '#9B8B4A', '#B06B8F'],
 } as const;
 
 // 예약 상태 배지 공통 매핑 (docs/design-system.md 1-2절).

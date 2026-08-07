@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import {
   ActivityIndicator,
   FlatList,
@@ -11,24 +11,21 @@ import {
   TextInput,
   View,
 } from 'react-native';
-import StatusBadge from '../components/StatusBadge';
-import { formatDateKeyLabel, formatTimeRange } from '../lib/date';
+import ReservationRow, { UNASSIGNED_LABEL } from '../components/ReservationRow';
+import StaffAvatar from '../components/StaffAvatar';
+import StaffColumnCalendar from '../components/StaffColumnCalendar';
+import { formatDateKeyLabel } from '../lib/date';
 import { formatPriceWon } from '../lib/format';
 import { useReservationCalendarStore } from '../store/useReservationCalendarStore';
-import { Reservation, ReservationStatus } from '../types/reservation';
 import { Shop } from '../types/shop';
 import { ShopRole } from '../store/useCurrentShopStore';
 import { colors } from '../theme/colors';
 import { spacing, radius } from '../theme/spacing';
 import { typography } from '../theme/typography';
 
-const STATUS_LABEL: Record<ReservationStatus, string> = {
-  pending: '대기',
-  confirmed: '확정',
-  cancelled: '취소',
-};
-
-const UNASSIGNED_LABEL = '담당 미배정';
+// 활성 직원이 이 인원 이상이면 단일 리스트 대신 직원별 컬럼 캘린더로 전환한다(0~1명은 컬럼으로
+// 나눌 대상이 없어 헤더 행만 추가되면 오히려 복잡해짐 — outbox/design-staff-column-calendar-2026-08-06.md 0절).
+const COLUMN_CALENDAR_MIN_STAFF = 2;
 
 interface ReservationCalendarScreenProps {
   shop: Shop;
@@ -43,6 +40,7 @@ export default function ReservationCalendarScreen({ shop, role, staffId }: Reser
     listStatus,
     listErrorMessage,
     staffOptions,
+    allStaffNameById,
     serviceOptions,
     formVisible,
     form,
@@ -54,15 +52,24 @@ export default function ReservationCalendarScreen({ shop, role, staffId }: Reser
     fetchStaffOptions,
     fetchServiceOptions,
     toggleForm,
+    openFormPrefilled,
     setFormField,
     submitReservation,
     updateStatus,
   } = useReservationCalendarStore();
 
+  // 직원별 컬럼 캘린더에서 예약 블록을 탭하면 그리드 바로 아래에 상세(ReservationRow)가 펼쳐진다.
+  // 순수 UI 상태라 스토어가 아닌 화면 로컬 상태로 둔다(설계 문서 2절).
+  const [selectedReservationId, setSelectedReservationId] = useState<string | null>(null);
+
   useEffect(() => {
     fetchReservations(shop.id);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [shop.id, selectedDate]);
+
+  useEffect(() => {
+    setSelectedReservationId(null);
+  }, [selectedDate]);
 
   useEffect(() => {
     fetchStaffOptions(shop.id);
@@ -78,7 +85,8 @@ export default function ReservationCalendarScreen({ shop, role, staffId }: Reser
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [formVisible, role, staffId]);
 
-  const staffNameById = new Map(staffOptions.map((member) => [member.id, member.name]));
+  const showColumnCalendar = staffOptions.length >= COLUMN_CALENDAR_MIN_STAFF;
+  const selectedReservation = reservations.find((item) => item.id === selectedReservationId) ?? null;
 
   return (
     <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
@@ -113,6 +121,31 @@ export default function ReservationCalendarScreen({ shop, role, staffId }: Reser
         <Text style={styles.errorText} testID="reservation-list-error">
           {listErrorMessage}
         </Text>
+      ) : showColumnCalendar ? (
+        // 활성 직원 2명 이상: 그 날 예약이 0건이어도 빈 슬롯을 눌러 바로 등록할 수 있어야 하므로
+        // "예약 없음" 안내 대신 항상 그리드를 보여준다(단일 리스트 분기와의 차이).
+        <ScrollView style={styles.gridWrapper} contentContainerStyle={styles.gridWrapperContent}>
+          <StaffColumnCalendar
+            reservations={reservations}
+            staffOptions={staffOptions}
+            allStaffNameById={allStaffNameById}
+            selectedReservationId={selectedReservationId}
+            onSelectReservation={(reservation) =>
+              setSelectedReservationId((prev) => (prev === reservation.id ? null : reservation.id))
+            }
+            onEmptySlotPress={(prefilledStaffId, time) => openFormPrefilled(prefilledStaffId, time)}
+          />
+          {selectedReservation ? (
+            <ReservationRow
+              reservation={selectedReservation}
+              staffOptions={staffOptions}
+              allStaffNameById={allStaffNameById}
+              isPending={actionPendingId === selectedReservation.id}
+              onConfirm={() => updateStatus(shop.id, selectedReservation.id, 'confirmed')}
+              onCancel={() => updateStatus(shop.id, selectedReservation.id, 'cancelled')}
+            />
+          ) : null}
+        </ScrollView>
       ) : reservations.length === 0 ? (
         <Text style={styles.emptyText} testID="reservation-list-empty">
           이 날짜에 예약이 없습니다.
@@ -126,7 +159,8 @@ export default function ReservationCalendarScreen({ shop, role, staffId }: Reser
           renderItem={({ item }) => (
             <ReservationRow
               reservation={item}
-              staffName={item.staff_id ? staffNameById.get(item.staff_id) ?? null : null}
+              staffOptions={staffOptions}
+              allStaffNameById={allStaffNameById}
               isPending={actionPendingId === item.id}
               onConfirm={() => updateStatus(shop.id, item.id, 'confirmed')}
               onCancel={() => updateStatus(shop.id, item.id, 'cancelled')}
@@ -212,15 +246,16 @@ export default function ReservationCalendarScreen({ shop, role, staffId }: Reser
                   {UNASSIGNED_LABEL}
                 </Text>
               </Pressable>
-              {staffOptions.map((member) => {
+              {staffOptions.map((member, index) => {
                 const selected = form.staffId === member.id;
                 return (
                   <Pressable
                     key={member.id}
                     onPress={() => setFormField('staffId', member.id)}
-                    style={[styles.chip, selected && styles.chipSelected]}
+                    style={[styles.chip, styles.chipWithAvatar, selected && styles.chipSelected]}
                     testID={`staff-chip-${member.id}`}
                   >
+                    <StaffAvatar name={member.name} index={index} size={14} />
                     <Text style={[styles.chipText, selected && styles.chipTextSelected]}>{member.name}</Text>
                   </Pressable>
                 );
@@ -263,64 +298,6 @@ export default function ReservationCalendarScreen({ shop, role, staffId }: Reser
         </ScrollView>
       ) : null}
     </KeyboardAvoidingView>
-  );
-}
-
-interface ReservationRowProps {
-  reservation: Reservation;
-  staffName: string | null;
-  isPending: boolean;
-  onConfirm: () => void;
-  onCancel: () => void;
-}
-
-function ReservationRow({ reservation, staffName, isPending, onConfirm, onCancel }: ReservationRowProps) {
-  const canConfirm = reservation.status === 'pending';
-  const canCancel = reservation.status !== 'cancelled';
-
-  return (
-    <View style={styles.row} testID={`reservation-row-${reservation.id}`}>
-      <View style={styles.rowHeader}>
-        <Text style={styles.rowTime}>{formatTimeRange(reservation.start_at, reservation.end_at)}</Text>
-        <StatusBadge status={reservation.status} label={STATUS_LABEL[reservation.status]} />
-      </View>
-      <Text style={styles.rowService}>{reservation.service_name}</Text>
-      <Text style={styles.rowStaff} testID={`reservation-staff-${reservation.id}`}>
-        {staffName ?? UNASSIGNED_LABEL}
-      </Text>
-      <Text style={styles.rowCustomer}>
-        {reservation.customer_name}
-        {reservation.customer_phone ? ` · ${reservation.customer_phone}` : ''}
-      </Text>
-      {reservation.memo ? <Text style={styles.rowMemo}>{reservation.memo}</Text> : null}
-
-      <View style={styles.rowActions}>
-        {canConfirm ? (
-          <Pressable
-            style={styles.rowActionButton}
-            onPress={onConfirm}
-            disabled={isPending}
-            testID={`confirm-reservation-${reservation.id}`}
-          >
-            {isPending ? <ActivityIndicator size="small" /> : <Text style={styles.rowActionText}>확정</Text>}
-          </Pressable>
-        ) : null}
-        {canCancel ? (
-          <Pressable
-            style={[styles.rowActionButton, styles.rowActionButtonCancel]}
-            onPress={onCancel}
-            disabled={isPending}
-            testID={`cancel-reservation-${reservation.id}`}
-          >
-            {isPending ? (
-              <ActivityIndicator size="small" />
-            ) : (
-              <Text style={[styles.rowActionText, styles.rowActionTextCancel]}>취소</Text>
-            )}
-          </Pressable>
-        ) : null}
-      </View>
-    </View>
   );
 }
 
@@ -383,68 +360,12 @@ const styles = StyleSheet.create({
     paddingBottom: spacing.lg,
     gap: spacing.md,
   },
-  row: {
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: radius.lg,
-    padding: spacing.lg - 2,
-    marginBottom: spacing.md,
-    gap: spacing.xs,
-    backgroundColor: colors.surface,
+  gridWrapper: {
+    flex: 1,
   },
-  rowHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-  },
-  rowTime: {
-    fontSize: typography.body.fontSize,
-    fontWeight: '700',
-    color: colors.ink900,
-  },
-  rowService: {
-    fontSize: typography.body.fontSize,
-    fontWeight: '600',
-    color: colors.ink900,
-    marginTop: spacing.xs,
-  },
-  rowStaff: {
-    fontSize: typography.caption.fontSize,
-    color: colors.ink400,
-  },
-  rowCustomer: {
-    fontSize: typography.caption.fontSize + 1,
-    color: colors.ink600,
-  },
-  rowMemo: {
-    fontSize: typography.caption.fontSize,
-    color: colors.ink400,
-    marginTop: 2,
-  },
-  rowActions: {
-    flexDirection: 'row',
-    gap: spacing.sm,
-    marginTop: spacing.sm + 2,
-  },
-  rowActionButton: {
-    borderWidth: 1,
-    borderColor: colors.ink900,
-    borderRadius: radius.md,
-    paddingHorizontal: spacing.lg - 2,
-    paddingVertical: spacing.sm - 2,
-    minHeight: 44,
-    justifyContent: 'center',
-  },
-  rowActionButtonCancel: {
-    borderColor: colors.ink400,
-  },
-  rowActionText: {
-    fontSize: typography.caption.fontSize + 1,
-    fontWeight: '600',
-    color: colors.ink900,
-  },
-  rowActionTextCancel: {
-    color: colors.ink400,
+  gridWrapperContent: {
+    paddingHorizontal: spacing.xxl - 4,
+    paddingBottom: spacing.lg,
   },
   addButton: {
     marginHorizontal: spacing.xxl - 4,
@@ -513,6 +434,11 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.lg - 2,
     paddingVertical: spacing.sm,
     backgroundColor: colors.surface,
+  },
+  chipWithAvatar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.xs,
   },
   chipSelected: {
     backgroundColor: colors.ink900,
