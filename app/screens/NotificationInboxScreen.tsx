@@ -6,7 +6,7 @@ import { NOTIFICATION_EVENT_LABEL, NOTIFICATION_EVENT_TONE } from '../lib/notifi
 import { useNotificationInboxStore } from '../store/useNotificationInboxStore';
 import { NotificationInboxItem } from '../types/notification';
 import { Shop } from '../types/shop';
-import { colors } from '../theme/colors';
+import { colors, shadow } from '../theme/colors';
 import { spacing, radius } from '../theme/spacing';
 import { typography } from '../theme/typography';
 
@@ -117,6 +117,7 @@ const styles = StyleSheet.create({
     marginBottom: spacing.md,
     gap: spacing.xs,
     backgroundColor: colors.surface,
+    ...shadow.card,
   },
   rowHeader: {
     flexDirection: 'row',

@@ -3,7 +3,7 @@ import { ActivityIndicator, Linking, Pressable, StyleSheet, Text, View } from 'r
 import ConsentCheckbox from './ConsentCheckbox';
 import { buildMockCheckoutUrl } from '../lib/mockPg';
 import { usePaymentStore } from '../store/usePaymentStore';
-import { colors } from '../theme/colors';
+import { colors, shadow } from '../theme/colors';
 import { spacing, radius } from '../theme/spacing';
 import { typography } from '../theme/typography';
 
@@ -190,6 +190,7 @@ const styles = StyleSheet.create({
     gap: spacing.xs,
     marginBottom: spacing.md,
     backgroundColor: colors.surface,
+    ...shadow.card,
   },
   pendingRow: {
     flexDirection: 'row',

@@ -1,6 +1,6 @@
 // docs/design-system.md 1절 컬러 토큰 그대로 이식. 토큰을 바꿀 때는 두 문서를 함께 수정한다.
 export const colors = {
-  bg: '#FBF9F6',
+  bg: '#F1EEE6', // 2026-08-08 조정 (이전 #FBF9F6) — 백로그 14-1, docs/design-system.md 1-5절
   surface: '#FFFFFF',
   border: '#E4E1DA',
   ink900: '#1B1F3B',
@@ -36,4 +36,17 @@ export const statusColors = {
   // 알림함(NotificationInboxScreen)의 "일정 변경" 이벤트 배지 전용 톤. pending과 동일하게
   // "주목이 필요한 변화"로 취급해 accent 톤을 재사용한다.
   changed: { bg: colors.accentTint, text: colors.accent },
+} as const;
+
+// 백로그 14-1(배경/카드 대비 강화, 2026-08-08) — surface(흰색) 카드 전용 그림자.
+// neutralSurface 배경 카드(지표 칩 등)에는 적용하지 않는다(docs/design-system.md 1-5절).
+// 순검정(#000) 대신 ink900을 그림자 색으로 써서 브랜드 톤(1-3절)과 일관되게 유지한다.
+export const shadow = {
+  card: {
+    shadowColor: colors.ink900,
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.08,
+    shadowRadius: 8,
+    elevation: 2, // Android
+  },
 } as const;

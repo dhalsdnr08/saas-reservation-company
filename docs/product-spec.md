@@ -49,7 +49,7 @@
 
 ## 디자인 안정화 단계 (백로그 14번, 신규 기능 추가 전 필수)
 13개 기능 구현이 끝나면, 새 기능 추가보다 UI/UX 완성도를 우선 작업한다.
-- 14-1. 배경/카드 대비 강화 (그림자 도입, inbox/design-request-2026-08-06-02.md)
+- 14-1. 배경/카드 대비 강화 (그림자 도입, inbox/design-request-2026-08-06-02.md) — (구현 완료, 미검증) `outbox/design-bg-contrast-2026-08-06.md` 스펙대로 `color.bg` 조정 + `shadow.card` 토큰 도입, 전체 화면 surface 카드에 적용 완료(neutralSurface 카드는 제외). 공용 `Card` 컴포넌트(`app/components/Card.tsx`)도 함께 추출.
 - 14-2. 직원별 컬럼 캘린더로 전환 (inbox/design-request-2026-08-06-01.md)
 - 14-3. 아이콘 세트 전면 적용 (lucide-react-native, 탭바 포함 — 여전히 이모지 상태)
 - 14-4. 빈 상태 일러스트 확정 및 전 화면 적용

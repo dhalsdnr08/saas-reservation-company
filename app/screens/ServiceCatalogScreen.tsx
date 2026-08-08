@@ -4,7 +4,7 @@ import { formatPriceWon } from '../lib/format';
 import { useServiceCatalogStore } from '../store/useServiceCatalogStore';
 import { Service, SERVICE_DURATION_PRESETS } from '../types/service';
 import { Shop } from '../types/shop';
-import { colors } from '../theme/colors';
+import { colors, shadow } from '../theme/colors';
 import { spacing, radius } from '../theme/spacing';
 import { typography } from '../theme/typography';
 
@@ -231,6 +231,7 @@ const styles = StyleSheet.create({
     marginBottom: spacing.md,
     gap: spacing.xs,
     backgroundColor: colors.surface,
+    ...shadow.card,
   },
   rowHeader: {
     flexDirection: 'row',
