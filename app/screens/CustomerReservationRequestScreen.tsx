@@ -16,7 +16,7 @@ import { formatPriceWon } from '../lib/format';
 import { buildTimeSlotOptions } from '../lib/reservationSlots';
 import PaymentStep from '../components/PaymentStep';
 import { useCustomerReservationRequestStore } from '../store/useCustomerReservationRequestStore';
-import { colors } from '../theme/colors';
+import { colors, shadow } from '../theme/colors';
 import { spacing, radius } from '../theme/spacing';
 import { typography } from '../theme/typography';
 
@@ -623,6 +623,7 @@ const styles = StyleSheet.create({
     gap: spacing.xs,
     marginBottom: spacing.md,
     backgroundColor: colors.surface,
+    ...shadow.card,
   },
   summaryText: {
     fontSize: typography.body.fontSize - 1,

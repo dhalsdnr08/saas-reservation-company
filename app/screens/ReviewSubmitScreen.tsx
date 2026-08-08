@@ -5,7 +5,7 @@ import StarRating from '../components/StarRating';
 import { formatMonthDayLabel } from '../lib/date';
 import { useReviewSubmitStore } from '../store/useReviewSubmitStore';
 import { REVIEW_RATING_LABELS } from '../types/review';
-import { colors } from '../theme/colors';
+import { colors, shadow } from '../theme/colors';
 import { spacing, radius } from '../theme/spacing';
 import { typography } from '../theme/typography';
 
@@ -184,6 +184,7 @@ const styles = StyleSheet.create({
     borderRadius: radius.lg,
     padding: spacing.lg,
     gap: spacing.xs,
+    ...shadow.card,
   },
   contextShopName: {
     fontSize: typography.title.fontSize,
@@ -300,6 +301,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface,
     borderRadius: radius.lg,
     padding: spacing.lg,
+    ...shadow.card,
   },
   readonlyComment: {
     fontSize: typography.body.fontSize,

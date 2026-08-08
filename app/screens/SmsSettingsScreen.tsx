@@ -16,7 +16,7 @@ import { renderSmsTemplatePreview, SMS_TEMPLATE_LONG_THRESHOLD, SMS_TEMPLATE_VAR
 import { useSmsSettingsStore } from '../store/useSmsSettingsStore';
 import { REMINDER_TIMING_ITEMS, STATUS_MESSAGE_ITEMS } from '../types/smsSettings';
 import { Shop } from '../types/shop';
-import { colors } from '../theme/colors';
+import { colors, shadow } from '../theme/colors';
 import { spacing, radius, touchHitSlop } from '../theme/spacing';
 import { typography } from '../theme/typography';
 
@@ -279,6 +279,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface,
     marginBottom: spacing.md,
     overflow: 'hidden',
+    ...shadow.card,
   },
   rowHeader: {
     flexDirection: 'row',

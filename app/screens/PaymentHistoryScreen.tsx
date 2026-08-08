@@ -4,7 +4,7 @@ import { formatDateTimeShort } from '../lib/date';
 import { usePaymentHistoryStore } from '../store/usePaymentHistoryStore';
 import { PAYMENT_STATUS_LABEL, PaymentHistoryEntry } from '../types/payment';
 import { Shop } from '../types/shop';
-import { colors } from '../theme/colors';
+import { colors, shadow } from '../theme/colors';
 import { spacing, radius } from '../theme/spacing';
 import { typography } from '../theme/typography';
 
@@ -197,6 +197,7 @@ const styles = StyleSheet.create({
     marginBottom: spacing.md,
     gap: 2,
     backgroundColor: colors.surface,
+    ...shadow.card,
   },
   cardTopRow: {
     flexDirection: 'row',

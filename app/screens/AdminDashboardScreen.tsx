@@ -6,7 +6,7 @@ import { useAdminDashboardStore } from '../store/useAdminDashboardStore';
 import { STAFF_STATUS_OPTIONS } from '../types/staff';
 import { DASHBOARD_PERIOD_PRESET_OPTIONS } from '../types/dashboard';
 import { Shop } from '../types/shop';
-import { colors } from '../theme/colors';
+import { colors, shadow } from '../theme/colors';
 import { spacing, radius } from '../theme/spacing';
 import { typography } from '../theme/typography';
 
@@ -340,6 +340,7 @@ const styles = StyleSheet.create({
     padding: spacing.lg,
     gap: spacing.xs,
     backgroundColor: colors.surface,
+    ...shadow.card,
   },
   emptyTitle: {
     fontSize: typography.label.fontSize,
@@ -402,6 +403,7 @@ const styles = StyleSheet.create({
     borderRadius: radius.md,
     padding: spacing.md,
     backgroundColor: colors.surface,
+    ...shadow.card,
   },
   staffRowTextWrap: {
     flexDirection: 'row',

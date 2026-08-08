@@ -6,7 +6,7 @@ import { ShopRole } from '../store/useCurrentShopStore';
 import { useReviewsStore } from '../store/useReviewsStore';
 import { maskCustomerName, ReviewListItem, REVIEW_SORT_OPTIONS, ReviewSortOption } from '../types/review';
 import { Shop } from '../types/shop';
-import { colors } from '../theme/colors';
+import { colors, shadow } from '../theme/colors';
 import { spacing, radius } from '../theme/spacing';
 import { typography } from '../theme/typography';
 
@@ -341,6 +341,7 @@ const styles = StyleSheet.create({
     borderRadius: radius.lg,
     padding: spacing.lg,
     gap: spacing.sm,
+    ...shadow.card,
   },
   summaryTop: {
     flexDirection: 'row',
@@ -426,6 +427,7 @@ const styles = StyleSheet.create({
     marginBottom: spacing.md,
     gap: spacing.xs,
     backgroundColor: colors.surface,
+    ...shadow.card,
   },
   cardTopRow: {
     flexDirection: 'row',

@@ -7,7 +7,7 @@ import { useHomeDashboardStore } from '../store/useHomeDashboardStore';
 import { useNotificationInboxStore } from '../store/useNotificationInboxStore';
 import { ShopRole } from '../store/useCurrentShopStore';
 import { Shop } from '../types/shop';
-import { colors } from '../theme/colors';
+import { colors, shadow } from '../theme/colors';
 import { spacing, radius } from '../theme/spacing';
 import { typography } from '../theme/typography';
 
@@ -176,6 +176,7 @@ const styles = StyleSheet.create({
     borderColor: colors.border,
     padding: spacing.lg,
     gap: spacing.sm,
+    ...shadow.card,
   },
   todayRow: {
     flexDirection: 'row',
@@ -269,6 +270,7 @@ const styles = StyleSheet.create({
     padding: spacing.md,
     gap: spacing.xs,
     backgroundColor: colors.surface,
+    ...shadow.card,
   },
   notificationMessage: {
     fontSize: typography.caption.fontSize + 1,

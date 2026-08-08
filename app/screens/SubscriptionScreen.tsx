@@ -5,7 +5,7 @@ import { buildWebBillingUrl } from '../lib/webBilling';
 import { useSubscriptionStore } from '../store/useSubscriptionStore';
 import { SUBSCRIPTION_STATUS_LABEL } from '../types/subscription';
 import { Shop } from '../types/shop';
-import { colors } from '../theme/colors';
+import { colors, shadow } from '../theme/colors';
 import { spacing, radius } from '../theme/spacing';
 import { typography } from '../theme/typography';
 
@@ -133,6 +133,7 @@ const styles = StyleSheet.create({
     padding: spacing.lg,
     gap: spacing.sm,
     backgroundColor: colors.surface,
+    ...shadow.card,
   },
   badge: {
     alignSelf: 'flex-start',

@@ -6,7 +6,7 @@ import { useCustomerManagementStore } from '../store/useCustomerManagementStore'
 import { CustomerSummary } from '../types/customer';
 import { ReservationStatus } from '../types/reservation';
 import { Shop } from '../types/shop';
-import { colors } from '../theme/colors';
+import { colors, shadow } from '../theme/colors';
 import { spacing, radius } from '../theme/spacing';
 import { typography } from '../theme/typography';
 
@@ -216,6 +216,7 @@ const styles = StyleSheet.create({
     marginBottom: spacing.md,
     gap: spacing.xs,
     backgroundColor: colors.surface,
+    ...shadow.card,
   },
   rowHeader: {
     flexDirection: 'row',
