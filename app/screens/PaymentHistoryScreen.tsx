@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 import { ActivityIndicator, FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
+import EmptyState from '../components/EmptyState';
 import { formatDateTimeShort } from '../lib/date';
 import { usePaymentHistoryStore } from '../store/usePaymentHistoryStore';
 import { PAYMENT_STATUS_LABEL, PaymentHistoryEntry } from '../types/payment';
@@ -41,10 +42,13 @@ export default function PaymentHistoryScreen({ shop, onBack }: PaymentHistoryScr
           {listErrorMessage}
         </Text>
       ) : payments.length === 0 ? (
-        <View style={styles.emptyState} testID="payment-history-empty">
-          <Text style={styles.emptyTitle}>아직 결제 내역이 없어요</Text>
-          <Text style={styles.emptySubtitle}>고객이 결제를 완료하면 여기에서 확인할 수 있어요</Text>
-        </View>
+        <EmptyState
+          icon="payment"
+          title="아직 결제 내역이 없어요"
+          subtitle="고객이 결제를 완료하면 여기에서 확인할 수 있어요"
+          testID="payment-history-empty"
+          style={styles.emptyState}
+        />
       ) : (
         <FlatList
           testID="payment-history-list"
@@ -168,21 +172,8 @@ const styles = StyleSheet.create({
     marginHorizontal: spacing.xxl - 4,
   },
   emptyState: {
-    alignItems: 'center',
     marginTop: spacing.xxl + 4,
     paddingHorizontal: spacing.xxl,
-    gap: spacing.sm,
-  },
-  emptyTitle: {
-    fontSize: typography.title.fontSize - 1,
-    fontWeight: typography.title.fontWeight,
-    color: colors.ink900,
-    textAlign: 'center',
-  },
-  emptySubtitle: {
-    fontSize: typography.caption.fontSize + 1,
-    color: colors.ink600,
-    textAlign: 'center',
   },
   listContent: {
     paddingHorizontal: spacing.xxl - 4,

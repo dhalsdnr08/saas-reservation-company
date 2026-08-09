@@ -1,5 +1,6 @@
 import { useEffect, useMemo } from 'react';
 import { ActivityIndicator, FlatList, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import EmptyState from '../components/EmptyState';
 import StatusBadge from '../components/StatusBadge';
 import { formatDateTimeShort } from '../lib/date';
 import { useCustomerManagementStore } from '../store/useCustomerManagementStore';
@@ -65,9 +66,18 @@ export default function CustomerManagementScreen({ shop }: CustomerManagementScr
           {listErrorMessage}
         </Text>
       ) : filteredCustomers.length === 0 ? (
-        <Text style={styles.emptyText} testID="customer-list-empty">
-          {customers.length === 0 ? '아직 예약 이력이 있는 고객이 없습니다.' : '검색 결과가 없습니다.'}
-        </Text>
+        customers.length === 0 ? (
+          <EmptyState
+            icon="customer"
+            title="아직 예약 이력이 있는 고객이 없습니다"
+            testID="customer-list-empty"
+            style={styles.emptyState}
+          />
+        ) : (
+          <Text style={styles.emptyText} testID="customer-list-empty">
+            검색 결과가 없습니다.
+          </Text>
+        )
       ) : (
         <FlatList
           testID="customer-list"
@@ -195,6 +205,10 @@ const styles = StyleSheet.create({
   },
   listLoading: {
     marginTop: spacing.xxl - 4,
+  },
+  emptyState: {
+    marginTop: spacing.xxl + 4,
+    paddingHorizontal: spacing.xxl,
   },
   emptyText: {
     textAlign: 'center',

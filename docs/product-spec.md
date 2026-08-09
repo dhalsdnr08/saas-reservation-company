@@ -51,7 +51,7 @@
 13개 기능 구현이 끝나면, 새 기능 추가보다 UI/UX 완성도를 우선 작업한다.
 - 14-1. 배경/카드 대비 강화 (그림자 도입, inbox/design-request-2026-08-06-02.md) — (구현 완료, 미검증) `outbox/design-bg-contrast-2026-08-06.md` 스펙대로 `color.bg` 조정 + `shadow.card` 토큰 도입, 전체 화면 surface 카드에 적용 완료(neutralSurface 카드는 제외). 공용 `Card` 컴포넌트(`app/components/Card.tsx`)도 함께 추출.
 - 14-2. 직원별 컬럼 캘린더로 전환 (inbox/design-request-2026-08-06-01.md)
-- 14-3. 아이콘 세트 전면 적용 (lucide-react-native, 탭바 포함 — 여전히 이모지 상태)
+- 14-3. 아이콘 세트 전면 적용 (lucide-react-native, 탭바 포함) — (구현 완료, 미검증) `outbox/design-icon-set-2026-08-07.md` 레지스트리대로 신규 View 도형 5종(`app/components/icons.tsx`: `CustomerIcon`/`TeamIcon`/`ServiceIcon`/`PaymentIcon`/`NoDataIcon`)과 공용 `EmptyState` 컴포넌트(`app/components/EmptyState.tsx`)를 구현. 탭바 "고객" 아이콘을 기존 `☺` 글리프에서 `CustomerIcon` 도형으로 교체(2026-08-03 리뷰 권고 반영), 빈 상태 8곳(홈/알림함/고객/서비스/캘린더/직원관리/결제내역/관리자대시보드)에 모드 B(72px `neutralSurface` 원 + 28px `ink.400` 아이콘) 적용, `ReviewsScreen` 빈 상태 색 보정(`accentTint`/`accent` → `neutralSurface`/`ink.400`)도 함께 반영. `react-native-svg` 네이티브 링킹 블로커는 여전히 유효해 신규 네이티브 의존성 없이 View/Text 조합으로 구현(향후 `lucide-react-native` 도입 시 레지스트리의 lucide명으로 1:1 스왑 가능).
 - 14-4. 빈 상태 일러스트 확정 및 전 화면 적용
 - 14-5. 홈 화면 정보 밀도 개선 (이니셜 아바타, 이번 주 요약 카드)
 - 14-6. 전체 화면 실사용 QA (Mac 시뮬레이터로 화면별 직접 확인) — 이 항목 완료 전까지 15번 이후 신규 기능 백로그 추가 금지

@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import ConsentCheckbox from '../components/ConsentCheckbox';
+import EmptyState from '../components/EmptyState';
 import StarRating from '../components/StarRating';
 import { formatMonthDayLabel } from '../lib/date';
 import { useReviewSubmitStore } from '../store/useReviewSubmitStore';
@@ -49,8 +50,11 @@ export default function ReviewSubmitScreen({ reviewToken }: ReviewSubmitScreenPr
   if (status === 'invalid') {
     return (
       <View style={styles.centered} testID="review-submit-invalid">
-        <Text style={styles.errorTitle}>유효하지 않은 리뷰 링크예요</Text>
-        <Text style={styles.errorSubtitle}>링크가 만료됐거나 이미 사용됐을 수 있어요</Text>
+        <EmptyState
+          icon="broken-link"
+          title="유효하지 않은 리뷰 링크예요"
+          subtitle="링크가 만료됐거나 이미 사용됐을 수 있어요"
+        />
       </View>
     );
   }
@@ -251,17 +255,6 @@ const styles = StyleSheet.create({
     color: colors.surface,
     fontSize: typography.label.fontSize + 1,
     fontWeight: typography.label.fontWeight,
-  },
-  errorTitle: {
-    fontSize: typography.title.fontSize,
-    fontWeight: typography.title.fontWeight,
-    color: colors.ink900,
-    textAlign: 'center',
-  },
-  errorSubtitle: {
-    fontSize: typography.body.fontSize,
-    color: colors.ink600,
-    textAlign: 'center',
   },
   successCircle: {
     width: 72,

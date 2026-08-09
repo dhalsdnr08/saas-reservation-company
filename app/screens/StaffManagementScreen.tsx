@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 import { ActivityIndicator, FlatList, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import EmptyState from '../components/EmptyState';
 import StatusBadge from '../components/StatusBadge';
 import { buildStaffInviteLink } from '../lib/route';
 import { useStaffManagementStore } from '../store/useStaffManagementStore';
@@ -57,9 +58,7 @@ export default function StaffManagementScreen({ shop, onBack }: StaffManagementS
           {listErrorMessage}
         </Text>
       ) : staff.length === 0 ? (
-        <Text style={styles.emptyText} testID="staff-list-empty">
-          아직 초대한 직원이 없습니다.
-        </Text>
+        <EmptyState icon="team" title="아직 초대한 직원이 없습니다" testID="staff-list-empty" style={styles.emptyState} />
       ) : (
         <FlatList
           testID="staff-list"
@@ -206,11 +205,9 @@ const styles = StyleSheet.create({
   listLoading: {
     marginTop: spacing.xxl - 4,
   },
-  emptyText: {
-    textAlign: 'center',
+  emptyState: {
     marginTop: spacing.xxl + 4,
-    color: colors.ink600,
-    fontSize: typography.body.fontSize,
+    paddingHorizontal: spacing.xxl,
   },
   listContent: {
     paddingHorizontal: spacing.xxl - 4,
