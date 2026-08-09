@@ -107,6 +107,15 @@ export function presetRangeKeys(days: number, today: string = todayDateKey()): [
   return [shiftDateKey(today, -(days - 1)), today];
 }
 
+// 소요시간(분)을 "N분"/"N시간"/"N시간 M분" 형식으로 포맷한다. 캘린더 일별 뷰(0~1명 타임라인)의
+// 예약 카드 소요시간 칩용(outbox/design-calendar-daily-views-2026-08-09.md 3-3절·8절).
+export function formatDurationLabel(minutes: number): string {
+  if (minutes < 60) return `${minutes}분`;
+  const hours = Math.floor(minutes / 60);
+  const rest = minutes % 60;
+  return rest === 0 ? `${hours}시간` : `${hours}시간 ${rest}분`;
+}
+
 // 두 날짜키 사이의 일수(양 끝 포함)를 반환한다. 관리자 대시보드의 "직접 선택" 기간 길이 제한 검증용.
 export function dateKeyRangeLengthDays(startDateKey: string, endDateKey: string): number {
   const [sy, sm, sd] = startDateKey.split('-').map(Number);

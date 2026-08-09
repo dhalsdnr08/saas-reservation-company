@@ -59,16 +59,15 @@ export default function HomeDashboardScreen({
         <>
           <Pressable style={styles.todayCard} onPress={onGoToCalendar} testID="home-today-summary-card">
             {summary.todayTotal === 0 ? (
-              <>
-                <EmptyState icon="calendar" title="오늘은 예약이 없어요" testID="home-today-empty" />
-                <Pressable
-                  style={styles.inlineButton}
-                  onPress={onGoToCalendarNewReservation}
-                  testID="home-empty-add-reservation"
-                >
-                  <Text style={styles.inlineButtonText}>+ 예약 등록</Text>
-                </Pressable>
-              </>
+              <EmptyState
+                icon="calendar"
+                title="오늘은 예약이 없어요"
+                subtitle="새 예약을 등록하고 하루를 시작해보세요"
+                size="lg"
+                ctaLabel="+ 예약 등록"
+                onCtaPress={onGoToCalendarNewReservation}
+                testID="home-today-empty"
+              />
             ) : (
               <View style={styles.todayRow}>
                 <Text style={styles.todayCount} testID="home-today-count">
@@ -202,20 +201,6 @@ const styles = StyleSheet.create({
   },
   todayBadgeItem: {
     flexDirection: 'row',
-  },
-  inlineButton: {
-    alignSelf: 'center',
-    borderRadius: radius.pill,
-    paddingHorizontal: spacing.lg,
-    paddingVertical: spacing.sm,
-    backgroundColor: colors.ink900,
-    minHeight: 44,
-    justifyContent: 'center',
-  },
-  inlineButtonText: {
-    color: colors.surface,
-    fontSize: typography.caption.fontSize + 1,
-    fontWeight: '600',
   },
   upcomingSection: {
     gap: spacing.sm,

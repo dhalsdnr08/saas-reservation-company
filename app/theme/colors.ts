@@ -23,6 +23,23 @@ export const colors = {
   staff: ['#5B7FA6', '#8B6BA6', '#4A9B8F', '#9B8B4A', '#B06B8F'],
 } as const;
 
+// 설정 메뉴 행 아이콘(모드 C, "원형 타일") 전용 파스텔 틴트(docs/design-system.md 1-6절,
+// outbox/design-settings-icons-2026-08-09.md 2절). 1-2절 상태 배지 팔레트와 달리 "상태"가 아닌
+// 순수 카테고리 장식색이라 별도로 관리하고, 색이 무한정 늘어나지 않도록 5개로 제한한다.
+export const tileTint = {
+  blueBg: '#E7EEFB',
+  blue: '#4C6FA0',
+  violetBg: '#EFEAF7',
+  violet: '#8467B0',
+  pinkBg: '#FBEAF0',
+  pink: '#C15E86',
+  tealBg: '#E6F4F1',
+  teal: '#3D8E82',
+  peachBg: '#FDEEE3',
+  peach: '#D97D3D',
+  ratingBg: '#F7EFDC',
+} as const;
+
 // 예약 상태 배지 공통 매핑 (docs/design-system.md 1-2절).
 // danger는 시스템 에러 전용 — 취소(cancelled)는 정상적인 상태 변화이므로 neutralSurface/ink400을 쓴다.
 // 직원 상태(invited/active/revoked)도 같은 원칙: revoked는 정상적인 관리 조치이지 에러가 아니므로 중립색을 쓴다.
