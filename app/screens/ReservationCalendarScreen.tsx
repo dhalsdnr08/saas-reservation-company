@@ -11,6 +11,7 @@ import {
   TextInput,
   View,
 } from 'react-native';
+import EmptyState from '../components/EmptyState';
 import ReservationRow, { UNASSIGNED_LABEL } from '../components/ReservationRow';
 import StaffAvatar from '../components/StaffAvatar';
 import StaffColumnCalendar from '../components/StaffColumnCalendar';
@@ -147,9 +148,12 @@ export default function ReservationCalendarScreen({ shop, role, staffId }: Reser
           ) : null}
         </ScrollView>
       ) : reservations.length === 0 ? (
-        <Text style={styles.emptyText} testID="reservation-list-empty">
-          이 날짜에 예약이 없습니다.
-        </Text>
+        <EmptyState
+          icon="calendar"
+          title="이 날짜에 예약이 없습니다"
+          testID="reservation-list-empty"
+          style={styles.emptyState}
+        />
       ) : (
         <FlatList
           testID="reservation-list"
@@ -349,11 +353,9 @@ const styles = StyleSheet.create({
   listLoading: {
     marginTop: spacing.xxl - 4,
   },
-  emptyText: {
-    textAlign: 'center',
+  emptyState: {
     marginTop: spacing.xxl + 4,
-    color: colors.ink600,
-    fontSize: typography.body.fontSize,
+    paddingHorizontal: spacing.xxl,
   },
   listContent: {
     paddingHorizontal: spacing.xxl - 4,

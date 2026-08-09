@@ -1,5 +1,6 @@
 import { useEffect, useMemo } from 'react';
 import { ActivityIndicator, FlatList, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import EmptyState from '../components/EmptyState';
 import StarRating from '../components/StarRating';
 import { formatMonthDayLabel } from '../lib/date';
 import { ShopRole } from '../store/useCurrentShopStore';
@@ -83,13 +84,13 @@ export default function ReviewsScreen({ shop, role, onBack }: ReviewsScreenProps
           {listErrorMessage}
         </Text>
       ) : reviews.length === 0 ? (
-        <View style={styles.emptyState} testID="reviews-empty">
-          <View style={styles.emptyCircle}>
-            <Text style={styles.emptyIcon}>★</Text>
-          </View>
-          <Text style={styles.emptyTitle}>아직 등록된 리뷰가 없어요</Text>
-          <Text style={styles.emptySubtitle}>예약이 완료되면 고객에게 리뷰 요청이 자동으로 발송돼요</Text>
-        </View>
+        <EmptyState
+          icon="rating"
+          title="아직 등록된 리뷰가 없어요"
+          subtitle="예약이 완료되면 고객에게 리뷰 요청이 자동으로 발송돼요"
+          testID="reviews-empty"
+          style={styles.emptyState}
+        />
       ) : (
         <>
           {summary ? (
@@ -300,33 +301,8 @@ const styles = StyleSheet.create({
     marginHorizontal: spacing.xxl - 4,
   },
   emptyState: {
-    alignItems: 'center',
     marginTop: spacing.xxl + 4,
     paddingHorizontal: spacing.xxl,
-    gap: spacing.sm,
-  },
-  emptyCircle: {
-    width: 72,
-    height: 72,
-    borderRadius: 36,
-    backgroundColor: colors.accentTint,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  emptyIcon: {
-    fontSize: 28,
-    color: colors.accent,
-  },
-  emptyTitle: {
-    fontSize: typography.title.fontSize - 1,
-    fontWeight: typography.title.fontWeight,
-    color: colors.ink900,
-    textAlign: 'center',
-  },
-  emptySubtitle: {
-    fontSize: typography.caption.fontSize + 1,
-    color: colors.ink600,
-    textAlign: 'center',
   },
   emptyFilterText: {
     textAlign: 'center',

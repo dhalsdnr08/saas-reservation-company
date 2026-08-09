@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import EmptyState from '../components/EmptyState';
 import StatusBadge from '../components/StatusBadge';
 import { formatDateTimeShort } from '../lib/date';
 import { NOTIFICATION_EVENT_TONE } from '../lib/notificationMessage';
@@ -56,7 +57,7 @@ export default function HomeDashboardScreen({
           <Pressable style={styles.todayCard} onPress={onGoToCalendar} testID="home-today-summary-card">
             {summary.todayTotal === 0 ? (
               <>
-                <Text style={styles.todayEmptyText}>오늘은 예약이 없어요</Text>
+                <EmptyState icon="calendar" title="오늘은 예약이 없어요" testID="home-today-empty" />
                 <Pressable
                   style={styles.inlineButton}
                   onPress={onGoToCalendarNewReservation}
@@ -195,12 +196,8 @@ const styles = StyleSheet.create({
   todayBadgeItem: {
     flexDirection: 'row',
   },
-  todayEmptyText: {
-    fontSize: typography.body.fontSize,
-    color: colors.ink600,
-  },
   inlineButton: {
-    alignSelf: 'flex-start',
+    alignSelf: 'center',
     borderRadius: radius.pill,
     paddingHorizontal: spacing.lg,
     paddingVertical: spacing.sm,

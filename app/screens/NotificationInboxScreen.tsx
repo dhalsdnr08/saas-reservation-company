@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 import { FlatList, StyleSheet, Text, View } from 'react-native';
+import EmptyState from '../components/EmptyState';
 import StatusBadge from '../components/StatusBadge';
 import { formatDateTimeShort } from '../lib/date';
 import { NOTIFICATION_EVENT_LABEL, NOTIFICATION_EVENT_TONE } from '../lib/notificationMessage';
@@ -37,9 +38,13 @@ export default function NotificationInboxScreen({ shop }: NotificationInboxScree
       ) : null}
 
       {items.length === 0 ? (
-        <Text style={styles.emptyText} testID="notification-inbox-empty">
-          아직 알림이 없습니다.
-        </Text>
+        <EmptyState
+          icon="notification"
+          title="아직 알림이 없습니다"
+          subtitle="예약이 들어오면 여기서 확인할 수 있어요"
+          testID="notification-inbox-empty"
+          style={styles.emptyState}
+        />
       ) : (
         <FlatList
           testID="notification-inbox-list"
@@ -92,11 +97,9 @@ const styles = StyleSheet.create({
     fontSize: typography.body.fontSize,
     color: colors.ink600,
   },
-  emptyText: {
-    textAlign: 'center',
+  emptyState: {
     marginTop: spacing.xxl + 4,
-    color: colors.ink600,
-    fontSize: typography.body.fontSize,
+    paddingHorizontal: spacing.xxl,
   },
   errorText: {
     color: colors.danger,

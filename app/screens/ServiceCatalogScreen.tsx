@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 import { ActivityIndicator, FlatList, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import EmptyState from '../components/EmptyState';
 import { formatPriceWon } from '../lib/format';
 import { useServiceCatalogStore } from '../store/useServiceCatalogStore';
 import { Service, SERVICE_DURATION_PRESETS } from '../types/service';
@@ -52,9 +53,13 @@ export default function ServiceCatalogScreen({ shop, onBack }: ServiceCatalogScr
           {listErrorMessage}
         </Text>
       ) : services.length === 0 ? (
-        <Text style={styles.emptyText} testID="service-list-empty">
-          아직 등록된 서비스가 없습니다. 예약을 받으려면 서비스를 먼저 등록해주세요.
-        </Text>
+        <EmptyState
+          icon="service"
+          title="아직 등록된 서비스가 없습니다"
+          subtitle="예약을 받으려면 서비스를 먼저 등록해주세요"
+          testID="service-list-empty"
+          style={styles.emptyState}
+        />
       ) : (
         <FlatList
           testID="service-list"
@@ -211,12 +216,9 @@ const styles = StyleSheet.create({
   listLoading: {
     marginTop: spacing.xxl - 4,
   },
-  emptyText: {
-    textAlign: 'center',
+  emptyState: {
     marginTop: spacing.xxl + 4,
-    marginHorizontal: spacing.xxl - 4,
-    color: colors.ink600,
-    fontSize: typography.body.fontSize,
+    paddingHorizontal: spacing.xxl,
   },
   listContent: {
     paddingHorizontal: spacing.xxl - 4,

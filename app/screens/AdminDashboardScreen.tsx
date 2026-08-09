@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import EmptyState from '../components/EmptyState';
 import StatusBadge from '../components/StatusBadge';
 import { formatPriceWon } from '../lib/format';
 import { useAdminDashboardStore } from '../store/useAdminDashboardStore';
@@ -123,11 +124,11 @@ export default function AdminDashboardScreen({ shop, onBack }: AdminDashboardScr
         <>
           {isEmptyPeriod ? (
             <View style={styles.emptyState} testID="admin-dashboard-empty">
-              <Text style={styles.emptyTitle}>이 기간에는 아직 데이터가 없어요</Text>
-              <Text style={styles.emptySubtitle}>
-                선택한 기간에 예약이 없으면 매출·취소율·재방문 지표도 계산할 데이터가 없어요. 기간을 넓혀보거나
-                예약이 쌓인 뒤 다시 확인해주세요.
-              </Text>
+              <EmptyState
+                icon="no-data"
+                title="이 기간에는 아직 데이터가 없어요"
+                subtitle="선택한 기간에 예약이 없으면 매출·취소율·재방문 지표도 계산할 데이터가 없어요. 기간을 넓혀보거나 예약이 쌓인 뒤 다시 확인해주세요."
+              />
             </View>
           ) : null}
 
@@ -338,18 +339,8 @@ const styles = StyleSheet.create({
     borderColor: colors.border,
     borderRadius: radius.lg,
     padding: spacing.lg,
-    gap: spacing.xs,
     backgroundColor: colors.surface,
     ...shadow.card,
-  },
-  emptyTitle: {
-    fontSize: typography.label.fontSize,
-    fontWeight: typography.label.fontWeight,
-    color: colors.ink900,
-  },
-  emptySubtitle: {
-    fontSize: typography.caption.fontSize + 1,
-    color: colors.ink600,
   },
   metricsGrid: {
     flexDirection: 'row',
