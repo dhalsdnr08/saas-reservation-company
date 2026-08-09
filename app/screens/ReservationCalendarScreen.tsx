@@ -11,18 +11,24 @@ import {
   View,
 } from 'react-native';
 import EmptyState from '../components/EmptyState';
+import MonthCalendarGrid from '../components/MonthCalendarGrid';
+import MonthDayPopup from '../components/MonthDayPopup';
 import ReservationRow, { UNASSIGNED_LABEL } from '../components/ReservationRow';
 import StaffAvatar from '../components/StaffAvatar';
 import StaffColumnCalendar from '../components/StaffColumnCalendar';
 import TimelineReservationList from '../components/TimelineReservationList';
-import { formatDateKeyLabel, todayDateKey } from '../lib/date';
+import { formatDateKeyLabel, formatMonthLabel, todayDateKey } from '../lib/date';
 import { formatPriceWon } from '../lib/format';
+import { useMonthlyCalendarStore } from '../store/useMonthlyCalendarStore';
 import { useReservationCalendarStore } from '../store/useReservationCalendarStore';
 import { Shop } from '../types/shop';
 import { ShopRole } from '../store/useCurrentShopStore';
 import { colors } from '../theme/colors';
 import { spacing, radius } from '../theme/spacing';
 import { typography } from '../theme/typography';
+
+// 일별/월별 뷰 전환(백로그 15번, outbox/design-calendar-monthly-view-2026-08-09.md 1절).
+type ViewMode = 'day' | 'month';
 
 // 활성 직원이 이 인원 이상이면 단일 리스트 대신 직원별 컬럼 캘린더로 전환한다(0~1명은 컬럼으로
 // 나눌 대상이 없어 헤더 행만 추가되면 오히려 복잡해짐 — outbox/design-staff-column-calendar-2026-08-06.md 0절).
@@ -55,6 +61,7 @@ export default function ReservationCalendarScreen({ shop, role, staffId }: Reser
     formErrorMessage,
     actionPendingId,
     shiftSelectedDate,
+    setSelectedDate,
     fetchReservations,
     fetchStaffOptions,
     fetchServiceOptions,
@@ -73,6 +80,25 @@ export default function ReservationCalendarScreen({ shop, role, staffId }: Reser
   // "전체"로 리셋한다(다른 날짜에서 고른 직원이 이 날짜엔 예약이 아예 없어 빈 화면처럼 보이는
   // 혼선을 피하기 위한 개발 판단, 설계 문서가 둘 다 허용).
   const [staffFilter, setStaffFilter] = useState<'all' | string>('all');
+
+  // 일별/월별 뷰 전환. selectedDate와 독립적으로 관리하고, "일별 상세보기"를 눌렀을 때만
+  // selectedDate를 갱신한다(15번 설계 문서 9절).
+  const [viewMode, setViewMode] = useState<ViewMode>('day');
+
+  const {
+    monthKey,
+    status: monthStatus,
+    errorMessage: monthErrorMessage,
+    aggregatesByDate,
+    popupDateKey,
+    popupStatus,
+    popupErrorMessage,
+    popupReservations,
+    ensureMonthLoaded,
+    goToMonth,
+    openPopup,
+    closePopup,
+  } = useMonthlyCalendarStore();
 
   useEffect(() => {
     fetchReservations(shop.id);
@@ -109,6 +135,17 @@ export default function ReservationCalendarScreen({ shop, role, staffId }: Reser
   const selectedReservation = reservations.find((item) => item.id === selectedReservationId) ?? null;
   const isSelectedToday = selectedDate === todayDateKey();
 
+  const handleViewModeChange = (mode: ViewMode) => {
+    setViewMode(mode);
+    if (mode === 'month') ensureMonthLoaded(shop.id);
+  };
+
+  const handleViewDayFromPopup = () => {
+    if (popupDateKey) setSelectedDate(popupDateKey);
+    setViewMode('day');
+    closePopup();
+  };
+
   return (
     <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <View style={styles.header}>
@@ -116,27 +153,75 @@ export default function ReservationCalendarScreen({ shop, role, staffId }: Reser
         <Text style={styles.headerTitle}>예약 캘린더</Text>
       </View>
 
-      <View style={styles.dateNav}>
+      <View style={styles.viewModeToggle} testID="view-mode-toggle">
         <Pressable
-          style={styles.dateNavButton}
-          onPress={() => shiftSelectedDate(-1)}
-          testID="prev-day-button"
+          style={[styles.viewModePill, viewMode === 'day' && styles.viewModePillSelected]}
+          onPress={() => handleViewModeChange('day')}
+          testID="view-mode-day"
         >
-          <Text style={styles.dateNavArrowText}>‹ 이전날</Text>
+          <Text style={[styles.viewModePillText, viewMode === 'day' && styles.viewModePillTextSelected]}>일별</Text>
         </Pressable>
-        <Text style={styles.dateLabel} testID="selected-date-label">
-          {formatDateKeyLabel(selectedDate)}
-        </Text>
         <Pressable
-          style={styles.dateNavButton}
-          onPress={() => shiftSelectedDate(1)}
-          testID="next-day-button"
+          style={[styles.viewModePill, viewMode === 'month' && styles.viewModePillSelected]}
+          onPress={() => handleViewModeChange('month')}
+          testID="view-mode-month"
         >
-          <Text style={styles.dateNavArrowText}>다음날 ›</Text>
+          <Text style={[styles.viewModePillText, viewMode === 'month' && styles.viewModePillTextSelected]}>월별</Text>
         </Pressable>
       </View>
 
-      {listStatus === 'loading' ? (
+      {viewMode === 'day' ? (
+        <View style={styles.dateNav}>
+          <Pressable style={styles.dateNavButton} onPress={() => shiftSelectedDate(-1)} testID="prev-day-button">
+            <Text style={styles.dateNavArrowText}>‹ 이전날</Text>
+          </Pressable>
+          <Text style={styles.dateLabel} testID="selected-date-label">
+            {formatDateKeyLabel(selectedDate)}
+          </Text>
+          <Pressable style={styles.dateNavButton} onPress={() => shiftSelectedDate(1)} testID="next-day-button">
+            <Text style={styles.dateNavArrowText}>다음날 ›</Text>
+          </Pressable>
+        </View>
+      ) : (
+        <View style={styles.dateNav}>
+          <Pressable
+            style={styles.dateNavButton}
+            onPress={() => goToMonth(shop.id, -1)}
+            testID="prev-month-button"
+          >
+            <Text style={styles.dateNavArrowText}>‹ 이전달</Text>
+          </Pressable>
+          <Text style={styles.dateLabel} testID="selected-month-label">
+            {formatMonthLabel(monthKey)}
+          </Text>
+          <Pressable
+            style={styles.dateNavButton}
+            onPress={() => goToMonth(shop.id, 1)}
+            testID="next-month-button"
+          >
+            <Text style={styles.dateNavArrowText}>다음달 ›</Text>
+          </Pressable>
+        </View>
+      )}
+
+      {viewMode === 'month' ? (
+        monthStatus === 'loading' ? (
+          <ActivityIndicator style={styles.listLoading} testID="month-grid-loading" />
+        ) : monthStatus === 'error' ? (
+          <Text style={styles.errorText} testID="month-grid-error">
+            {monthErrorMessage}
+          </Text>
+        ) : (
+          <ScrollView contentContainerStyle={styles.monthGridContent}>
+            <MonthCalendarGrid
+              monthKey={monthKey}
+              aggregatesByDate={aggregatesByDate}
+              onDayPress={(dateKey) => openPopup(shop.id, dateKey)}
+              testID="month-calendar-grid"
+            />
+          </ScrollView>
+        )
+      ) : listStatus === 'loading' ? (
         <ActivityIndicator style={styles.listLoading} />
       ) : listStatus === 'error' ? (
         <Text style={styles.errorText} testID="reservation-list-error">
@@ -234,11 +319,13 @@ export default function ReservationCalendarScreen({ shop, role, staffId }: Reser
         </>
       )}
 
-      <Pressable style={styles.addButton} onPress={toggleForm} testID="toggle-add-reservation">
-        <Text style={styles.addButtonText}>{formVisible ? '닫기' : '+ 새 예약'}</Text>
-      </Pressable>
+      {viewMode === 'day' ? (
+        <Pressable style={styles.addButton} onPress={toggleForm} testID="toggle-add-reservation">
+          <Text style={styles.addButtonText}>{formVisible ? '닫기' : '+ 새 예약'}</Text>
+        </Pressable>
+      ) : null}
 
-      {formVisible ? (
+      {viewMode === 'day' && formVisible ? (
         <ScrollView style={styles.form} contentContainerStyle={styles.formContent}>
           <Text style={styles.label}>고객명 *</Text>
           <TextInput
@@ -362,6 +449,16 @@ export default function ReservationCalendarScreen({ shop, role, staffId }: Reser
           </Pressable>
         </ScrollView>
       ) : null}
+
+      <MonthDayPopup
+        visible={popupDateKey !== null}
+        dateKey={popupDateKey}
+        status={popupStatus}
+        errorMessage={popupErrorMessage}
+        reservations={popupReservations}
+        onClose={closePopup}
+        onViewDay={handleViewDayFromPopup}
+      />
     </KeyboardAvoidingView>
   );
 }
@@ -385,6 +482,32 @@ const styles = StyleSheet.create({
     fontWeight: typography.display.fontWeight,
     letterSpacing: typography.display.letterSpacing,
     color: colors.ink900,
+  },
+  // 일별/월별 세그먼트 토글(백로그 15번) — 기존 필터칩과 다른 시각(선택=ink900 배경, 미선택=배경
+  // 없이 ink400 텍스트)으로 4-1절 세그먼트 컨트롤에 가깝게 구성(설계 문서 1절).
+  viewModeToggle: {
+    flexDirection: 'row',
+    gap: spacing.xs,
+    paddingHorizontal: spacing.xxl - 4,
+    paddingBottom: spacing.md,
+  },
+  viewModePill: {
+    paddingHorizontal: spacing.lg,
+    paddingVertical: spacing.sm,
+    borderRadius: radius.pill,
+    minHeight: 36,
+    justifyContent: 'center',
+  },
+  viewModePillSelected: {
+    backgroundColor: colors.ink900,
+  },
+  viewModePillText: {
+    fontSize: typography.caption.fontSize + 1,
+    fontWeight: '600',
+    color: colors.ink400,
+  },
+  viewModePillTextSelected: {
+    color: colors.surface,
   },
   dateNav: {
     flexDirection: 'row',
@@ -455,6 +578,10 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   gridWrapperContent: {
+    paddingHorizontal: spacing.xxl - 4,
+    paddingBottom: spacing.lg,
+  },
+  monthGridContent: {
     paddingHorizontal: spacing.xxl - 4,
     paddingBottom: spacing.lg,
   },

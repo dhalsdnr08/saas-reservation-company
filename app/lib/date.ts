@@ -116,6 +116,48 @@ export function formatDurationLabel(minutes: number): string {
   return rest === 0 ? `${hours}시간` : `${hours}시간 ${rest}분`;
 }
 
+// 월별 캘린더 뷰(백로그 15번) 전용 헬퍼. 월 키는 "YYYY-MM" 형식.
+// outbox/design-calendar-monthly-view-2026-08-09.md 참고.
+
+export function monthKeyFromDateKey(dateKey: string): string {
+  return dateKey.slice(0, 7);
+}
+
+export function shiftMonthKey(monthKey: string, months: number): string {
+  const [y, m] = monthKey.split('-').map(Number);
+  const date = new Date(y, m - 1 + months, 1);
+  return `${date.getFullYear()}-${pad2(date.getMonth() + 1)}`;
+}
+
+export function formatMonthLabel(monthKey: string): string {
+  const [y, m] = monthKey.split('-').map(Number);
+  return `${y}년 ${m}월`;
+}
+
+export function firstDateKeyOfMonth(monthKey: string): string {
+  return `${monthKey}-01`;
+}
+
+// 월 그리드 셀 날짜키 배열(월요일 시작, 5~6행 — 그 달 전체를 포함하는 완전한 주 단위로 채운다).
+// 이전/다음 달 필러 day도 포함해서 반환한다(7절 성능 설계상 필러 day는 별도 조회하지 않고 dot도
+// 그리지 않지만, 그리드 셀 자체는 채워야 하므로 날짜키만 계산).
+export function buildMonthGridDateKeys(monthKey: string): string[] {
+  const nextMonthFirstDay = firstDateKeyOfMonth(shiftMonthKey(monthKey, 1));
+  const gridStart = startOfWeekDateKey(firstDateKeyOfMonth(monthKey));
+
+  const keys: string[] = [];
+  let cursor = gridStart;
+  while (cursor < nextMonthFirstDay) {
+    keys.push(cursor);
+    cursor = shiftDateKey(cursor, 1);
+  }
+  while (keys.length % 7 !== 0) {
+    keys.push(cursor);
+    cursor = shiftDateKey(cursor, 1);
+  }
+  return keys;
+}
+
 // 두 날짜키 사이의 일수(양 끝 포함)를 반환한다. 관리자 대시보드의 "직접 선택" 기간 길이 제한 검증용.
 export function dateKeyRangeLengthDays(startDateKey: string, endDateKey: string): number {
   const [sy, sm, sd] = startDateKey.split('-').map(Number);
