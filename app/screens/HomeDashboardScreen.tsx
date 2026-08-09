@@ -2,6 +2,8 @@ import { useEffect } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import EmptyState from '../components/EmptyState';
 import StatusBadge from '../components/StatusBadge';
+import UpcomingReservationRow from '../components/UpcomingReservationRow';
+import WeeklySummaryCard from '../components/WeeklySummaryCard';
 import { formatDateTimeShort } from '../lib/date';
 import { NOTIFICATION_EVENT_TONE } from '../lib/notificationMessage';
 import { useHomeDashboardStore } from '../store/useHomeDashboardStore';
@@ -33,11 +35,12 @@ export default function HomeDashboardScreen({
   onInviteStaff,
   onGoToNotifications,
 }: HomeDashboardScreenProps) {
-  const { status, summary, fetchSummary } = useHomeDashboardStore();
+  const { status, summary, staffOptions, allStaffNameById, fetchSummary, fetchStaffOptions } = useHomeDashboardStore();
   const notificationItems = useNotificationInboxStore((state) => state.items);
 
   useEffect(() => {
     fetchSummary(shop.id);
+    fetchStaffOptions(shop.id);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [shop.id]);
 
@@ -86,11 +89,30 @@ export default function HomeDashboardScreen({
             )}
           </Pressable>
 
-          <View style={styles.statsRow}>
-            <StatCard label="이번 주 예약" value={summary.weekReservationCount} testID="home-stat-week" />
-            <StatCard label="신규 고객" value={summary.newCustomersThisWeek} testID="home-stat-new-customers" />
-            <StatCard label="미확정 건수" value={summary.pendingCount} testID="home-stat-pending" />
-          </View>
+          {summary.upcomingReservations.length > 0 ? (
+            <View style={styles.upcomingSection}>
+              <Text style={styles.sectionTitle}>다음 예약</Text>
+              {summary.upcomingReservations.map((reservation) => (
+                <UpcomingReservationRow
+                  key={reservation.id}
+                  reservation={reservation}
+                  staffOptions={staffOptions}
+                  allStaffNameById={allStaffNameById}
+                  onPress={onGoToCalendar}
+                  testID={`home-upcoming-${reservation.id}`}
+                />
+              ))}
+            </View>
+          ) : null}
+
+          <WeeklySummaryCard
+            total={summary.weekReservationCount}
+            dailyCounts={summary.weekDailyCounts}
+            todayIndex={summary.todayWeekdayIndex}
+            newCustomers={summary.newCustomersThisWeek}
+            pendingCount={summary.pendingCount}
+            testID="home-weekly-summary"
+          />
         </>
       )}
 
@@ -125,21 +147,6 @@ export default function HomeDashboardScreen({
         </View>
       ) : null}
     </ScrollView>
-  );
-}
-
-interface StatCardProps {
-  label: string;
-  value: number;
-  testID: string;
-}
-
-function StatCard({ label, value, testID }: StatCardProps) {
-  return (
-    <View style={styles.statCard} testID={testID}>
-      <Text style={styles.statValue}>{value}</Text>
-      <Text style={styles.statLabel}>{label}</Text>
-    </View>
   );
 }
 
@@ -210,28 +217,8 @@ const styles = StyleSheet.create({
     fontSize: typography.caption.fontSize + 1,
     fontWeight: '600',
   },
-  statsRow: {
-    flexDirection: 'row',
-    gap: spacing.md,
-  },
-  statCard: {
-    flex: 1,
-    backgroundColor: colors.neutralSurface,
-    borderRadius: radius.md,
-    paddingVertical: spacing.md,
-    paddingHorizontal: spacing.sm,
-    alignItems: 'center',
-    gap: 2,
-  },
-  statValue: {
-    fontSize: typography.title.fontSize,
-    fontWeight: '700',
-    color: colors.ink900,
-  },
-  statLabel: {
-    fontSize: typography.caption.fontSize,
-    color: colors.ink600,
-    textAlign: 'center',
+  upcomingSection: {
+    gap: spacing.sm,
   },
   actionsRow: {
     flexDirection: 'row',
