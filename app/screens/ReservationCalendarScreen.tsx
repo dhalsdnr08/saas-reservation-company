@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react';
 import {
   ActivityIndicator,
-  FlatList,
   KeyboardAvoidingView,
   Platform,
   Pressable,
@@ -15,7 +14,8 @@ import EmptyState from '../components/EmptyState';
 import ReservationRow, { UNASSIGNED_LABEL } from '../components/ReservationRow';
 import StaffAvatar from '../components/StaffAvatar';
 import StaffColumnCalendar from '../components/StaffColumnCalendar';
-import { formatDateKeyLabel } from '../lib/date';
+import TimelineReservationList from '../components/TimelineReservationList';
+import { formatDateKeyLabel, todayDateKey } from '../lib/date';
 import { formatPriceWon } from '../lib/format';
 import { useReservationCalendarStore } from '../store/useReservationCalendarStore';
 import { Shop } from '../types/shop';
@@ -27,6 +27,12 @@ import { typography } from '../theme/typography';
 // 활성 직원이 이 인원 이상이면 단일 리스트 대신 직원별 컬럼 캘린더로 전환한다(0~1명은 컬럼으로
 // 나눌 대상이 없어 헤더 행만 추가되면 오히려 복잡해짐 — outbox/design-staff-column-calendar-2026-08-06.md 0절).
 const COLUMN_CALENDAR_MIN_STAFF = 2;
+
+// 활성 직원이 이 인원 이상이면 컬럼 그리드 위에 단일 선택 필터칩("전체"/직원별)을 추가로 노출한다.
+// "전체" 선택 시 컬럼 그리드가 화면 밖으로 넘치는(가로 스크롤) 상황을 직원 1명으로 좁혀서 피할 수
+// 있게 하는 것이 이 필터칩의 존재 이유(outbox/design-calendar-daily-views-2026-08-09.md 6절,
+// 권장값 3을 개발 부서가 그대로 채택).
+const FILTER_CHIP_MIN_STAFF = 3;
 
 interface ReservationCalendarScreenProps {
   shop: Shop;
@@ -63,6 +69,11 @@ export default function ReservationCalendarScreen({ shop, role, staffId }: Reser
   // 순수 UI 상태라 스토어가 아닌 화면 로컬 상태로 둔다(설계 문서 2절).
   const [selectedReservationId, setSelectedReservationId] = useState<string | null>(null);
 
+  // 3명 이상 필터칩의 단일 선택 상태(화면 로컬 state로 충분 — 설계 문서 8절). 날짜가 바뀌면
+  // "전체"로 리셋한다(다른 날짜에서 고른 직원이 이 날짜엔 예약이 아예 없어 빈 화면처럼 보이는
+  // 혼선을 피하기 위한 개발 판단, 설계 문서가 둘 다 허용).
+  const [staffFilter, setStaffFilter] = useState<'all' | string>('all');
+
   useEffect(() => {
     fetchReservations(shop.id);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -70,6 +81,7 @@ export default function ReservationCalendarScreen({ shop, role, staffId }: Reser
 
   useEffect(() => {
     setSelectedReservationId(null);
+    setStaffFilter('all');
   }, [selectedDate]);
 
   useEffect(() => {
@@ -86,8 +98,16 @@ export default function ReservationCalendarScreen({ shop, role, staffId }: Reser
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [formVisible, role, staffId]);
 
-  const showColumnCalendar = staffOptions.length >= COLUMN_CALENDAR_MIN_STAFF;
+  // 분기 임계값(설계 문서 6절 표): 0~1명=타임라인 리스트, 2명=컬럼 그리드(필터칩 없음),
+  // 3명 이상=필터칩 + 분기 렌더("전체"=컬럼 그리드, 직원 1명 선택=타임라인 리스트로 스위칭).
+  const showFilterChips = staffOptions.length >= FILTER_CHIP_MIN_STAFF;
+  const showColumnCalendar = showFilterChips
+    ? staffFilter === 'all'
+    : staffOptions.length >= COLUMN_CALENDAR_MIN_STAFF;
+  const timelineReservations =
+    showFilterChips && staffFilter !== 'all' ? reservations.filter((item) => item.staff_id === staffFilter) : reservations;
   const selectedReservation = reservations.find((item) => item.id === selectedReservationId) ?? null;
+  const isSelectedToday = selectedDate === todayDateKey();
 
   return (
     <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
@@ -102,7 +122,7 @@ export default function ReservationCalendarScreen({ shop, role, staffId }: Reser
           onPress={() => shiftSelectedDate(-1)}
           testID="prev-day-button"
         >
-          <Text style={styles.dateNavButtonText}>이전 날</Text>
+          <Text style={styles.dateNavArrowText}>‹ 이전날</Text>
         </Pressable>
         <Text style={styles.dateLabel} testID="selected-date-label">
           {formatDateKeyLabel(selectedDate)}
@@ -112,7 +132,7 @@ export default function ReservationCalendarScreen({ shop, role, staffId }: Reser
           onPress={() => shiftSelectedDate(1)}
           testID="next-day-button"
         >
-          <Text style={styles.dateNavButtonText}>다음 날</Text>
+          <Text style={styles.dateNavArrowText}>다음날 ›</Text>
         </Pressable>
       </View>
 
@@ -122,55 +142,96 @@ export default function ReservationCalendarScreen({ shop, role, staffId }: Reser
         <Text style={styles.errorText} testID="reservation-list-error">
           {listErrorMessage}
         </Text>
-      ) : showColumnCalendar ? (
-        // 활성 직원 2명 이상: 그 날 예약이 0건이어도 빈 슬롯을 눌러 바로 등록할 수 있어야 하므로
-        // "예약 없음" 안내 대신 항상 그리드를 보여준다(단일 리스트 분기와의 차이).
-        <ScrollView style={styles.gridWrapper} contentContainerStyle={styles.gridWrapperContent}>
-          <StaffColumnCalendar
-            reservations={reservations}
-            staffOptions={staffOptions}
-            allStaffNameById={allStaffNameById}
-            selectedReservationId={selectedReservationId}
-            onSelectReservation={(reservation) =>
-              setSelectedReservationId((prev) => (prev === reservation.id ? null : reservation.id))
-            }
-            onEmptySlotPress={(prefilledStaffId, time) => openFormPrefilled(prefilledStaffId, time)}
-          />
-          {selectedReservation ? (
-            <ReservationRow
-              reservation={selectedReservation}
-              staffOptions={staffOptions}
-              allStaffNameById={allStaffNameById}
-              isPending={actionPendingId === selectedReservation.id}
-              onConfirm={() => updateStatus(shop.id, selectedReservation.id, 'confirmed')}
-              onCancel={() => updateStatus(shop.id, selectedReservation.id, 'cancelled')}
-            />
-          ) : null}
-        </ScrollView>
-      ) : reservations.length === 0 ? (
-        <EmptyState
-          icon="calendar"
-          title="이 날짜에 예약이 없습니다"
-          testID="reservation-list-empty"
-          style={styles.emptyState}
-        />
       ) : (
-        <FlatList
-          testID="reservation-list"
-          data={reservations}
-          keyExtractor={(item) => item.id}
-          contentContainerStyle={styles.listContent}
-          renderItem={({ item }) => (
-            <ReservationRow
-              reservation={item}
-              staffOptions={staffOptions}
-              allStaffNameById={allStaffNameById}
-              isPending={actionPendingId === item.id}
-              onConfirm={() => updateStatus(shop.id, item.id, 'confirmed')}
-              onCancel={() => updateStatus(shop.id, item.id, 'cancelled')}
+        <>
+          {showFilterChips ? (
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              style={styles.filterRow}
+              testID="staff-filter-row"
+            >
+              <Pressable
+                onPress={() => setStaffFilter('all')}
+                style={[styles.filterChip, staffFilter === 'all' && styles.filterChipSelected]}
+                testID="staff-filter-chip-all"
+              >
+                <Text style={[styles.filterChipText, staffFilter === 'all' && styles.filterChipTextSelected]}>
+                  전체 {reservations.length}
+                </Text>
+              </Pressable>
+              {staffOptions.map((member, index) => {
+                const selected = staffFilter === member.id;
+                const count = reservations.filter((item) => item.staff_id === member.id).length;
+                return (
+                  <Pressable
+                    key={member.id}
+                    onPress={() => setStaffFilter(member.id)}
+                    style={[styles.filterChip, styles.filterChipWithAvatar, selected && styles.filterChipSelected]}
+                    testID={`staff-filter-chip-${member.id}`}
+                  >
+                    <StaffAvatar name={member.name} index={index} size={14} />
+                    <Text style={[styles.filterChipText, selected && styles.filterChipTextSelected]}>
+                      {member.name} {count}
+                    </Text>
+                  </Pressable>
+                );
+              })}
+            </ScrollView>
+          ) : null}
+
+          {showColumnCalendar ? (
+            // 활성 직원 2명 이상(또는 필터칩 "전체" 선택): 그 날 예약이 0건이어도 빈 슬롯을 눌러 바로
+            // 등록할 수 있어야 하므로 "예약 없음" 안내 대신 항상 그리드를 보여준다(단일 리스트 분기와의 차이).
+            <ScrollView style={styles.gridWrapper} contentContainerStyle={styles.gridWrapperContent}>
+              <StaffColumnCalendar
+                reservations={reservations}
+                staffOptions={staffOptions}
+                allStaffNameById={allStaffNameById}
+                selectedReservationId={selectedReservationId}
+                onSelectReservation={(reservation) =>
+                  setSelectedReservationId((prev) => (prev === reservation.id ? null : reservation.id))
+                }
+                onEmptySlotPress={(prefilledStaffId, time) => openFormPrefilled(prefilledStaffId, time)}
+              />
+              {selectedReservation ? (
+                <ReservationRow
+                  reservation={selectedReservation}
+                  staffOptions={staffOptions}
+                  allStaffNameById={allStaffNameById}
+                  isPending={actionPendingId === selectedReservation.id}
+                  onConfirm={() => updateStatus(shop.id, selectedReservation.id, 'confirmed')}
+                  onCancel={() => updateStatus(shop.id, selectedReservation.id, 'cancelled')}
+                />
+              ) : null}
+            </ScrollView>
+          ) : timelineReservations.length === 0 ? (
+            // 문구는 선택된 날짜가 실제 오늘일 때만 "오늘은 예약이 없어요"를 쓰고, 그 외 날짜는
+            // "이 날짜엔 예약이 없어요"로 분기한다(설계 문서 5절 "문구 정확도" 권고,
+            // outbox/design-emptystate-upgrade-2026-08-09.md). CTA는 넣지 않음 — 화면 하단에
+            // 상시 노출된 "+ 새 예약" 버튼과 중복되기 때문(같은 문서 2-3절).
+            <EmptyState
+              icon="calendar"
+              title={isSelectedToday ? '오늘은 예약이 없어요' : '이 날짜엔 예약이 없어요'}
+              subtitle="새 예약을 등록하고 하루를 시작해보세요"
+              size="lg"
+              testID="reservation-list-empty"
+              style={styles.emptyState}
             />
+          ) : (
+            <ScrollView testID="reservation-list" contentContainerStyle={styles.listContent}>
+              <TimelineReservationList
+                reservations={timelineReservations}
+                staffOptions={staffOptions}
+                allStaffNameById={allStaffNameById}
+                actionPendingId={actionPendingId}
+                isToday={isSelectedToday}
+                onConfirm={(id) => updateStatus(shop.id, id, 'confirmed')}
+                onCancel={(id) => updateStatus(shop.id, id, 'cancelled')}
+              />
+            </ScrollView>
           )}
-        />
+        </>
       )}
 
       <Pressable style={styles.addButton} onPress={toggleForm} testID="toggle-add-reservation">
@@ -333,16 +394,14 @@ const styles = StyleSheet.create({
     paddingBottom: spacing.md,
   },
   dateNavButton: {
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: radius.md,
-    paddingHorizontal: spacing.md,
+    paddingHorizontal: spacing.sm,
     paddingVertical: spacing.sm,
     minHeight: 44,
     justifyContent: 'center',
   },
-  dateNavButtonText: {
+  dateNavArrowText: {
     fontSize: typography.caption.fontSize + 1,
+    fontWeight: '600',
     color: colors.ink600,
   },
   dateLabel: {
@@ -352,6 +411,36 @@ const styles = StyleSheet.create({
   },
   listLoading: {
     marginTop: spacing.xxl - 4,
+  },
+  filterRow: {
+    flexGrow: 0,
+    paddingHorizontal: spacing.xxl - 4,
+    paddingBottom: spacing.md,
+  },
+  filterChip: {
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: radius.pill,
+    paddingHorizontal: spacing.lg - 2,
+    paddingVertical: spacing.sm,
+    marginRight: spacing.sm,
+    backgroundColor: colors.surface,
+  },
+  filterChipWithAvatar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.xs,
+  },
+  filterChipSelected: {
+    backgroundColor: colors.ink900,
+    borderColor: colors.ink900,
+  },
+  filterChipText: {
+    fontSize: typography.caption.fontSize + 1,
+    color: colors.ink600,
+  },
+  filterChipTextSelected: {
+    color: colors.surface,
   },
   emptyState: {
     marginTop: spacing.xxl + 4,

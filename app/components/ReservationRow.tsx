@@ -1,7 +1,7 @@
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 import StaffAvatar from './StaffAvatar';
 import StatusBadge from './StatusBadge';
-import { formatTimeRange } from '../lib/date';
+import { formatDurationLabel, formatTimeRange } from '../lib/date';
 import { Reservation, ReservationStatus } from '../types/reservation';
 import { Staff } from '../types/staff';
 import { colors, shadow } from '../theme/colors';
@@ -27,6 +27,10 @@ interface ReservationRowProps {
   isPending: boolean;
   onConfirm: () => void;
   onCancel: () => void;
+  // 담당자 줄(rowStaffLine) 노출 여부. 캘린더 0~1명 타임라인 리스트는 직원이 한 명뿐이라(또는
+  // 아예 없어) 정보값이 없으므로 false로 넘긴다(outbox/design-calendar-daily-views-2026-08-09.md
+  // 3-3절). 2명/3명 이상 컬럼 그리드 호출부는 기본값(true)이라 영향 없음.
+  showStaffLine?: boolean;
   testID?: string;
 }
 
@@ -37,10 +41,14 @@ export default function ReservationRow({
   isPending,
   onConfirm,
   onCancel,
+  showStaffLine = true,
   testID,
 }: ReservationRowProps) {
   const canConfirm = reservation.status === 'pending';
   const canCancel = reservation.status !== 'cancelled';
+  const durationMinutes = Math.round(
+    (new Date(reservation.end_at).getTime() - new Date(reservation.start_at).getTime()) / 60000,
+  );
 
   const staffIndex = reservation.staff_id
     ? staffOptions.findIndex((member) => member.id === reservation.staff_id)
@@ -54,18 +62,25 @@ export default function ReservationRow({
   return (
     <View style={styles.row} testID={testID ?? `reservation-row-${reservation.id}`}>
       <View style={styles.rowHeader}>
-        <Text style={styles.rowTime}>{formatTimeRange(reservation.start_at, reservation.end_at)}</Text>
+        <View style={styles.rowHeaderLeft}>
+          <Text style={styles.rowTime}>{formatTimeRange(reservation.start_at, reservation.end_at)}</Text>
+          <View style={styles.durationChip} testID={`reservation-duration-${reservation.id}`}>
+            <Text style={styles.durationChipText}>⏱ {formatDurationLabel(durationMinutes)}</Text>
+          </View>
+        </View>
         <StatusBadge status={reservation.status} label={STATUS_LABEL[reservation.status]} />
       </View>
       <Text style={styles.rowService}>{reservation.service_name}</Text>
-      <View style={styles.rowStaffLine} testID={`reservation-staff-${reservation.id}`}>
-        {staffIndex >= 0 ? (
-          <StaffAvatar name={staffOptions[staffIndex].name} index={staffIndex} size={12} />
-        ) : null}
-        <Text style={staffIndex >= 0 ? styles.rowStaffAssigned : styles.rowStaffUnassigned}>
-          {staffName ?? UNASSIGNED_LABEL}
-        </Text>
-      </View>
+      {showStaffLine ? (
+        <View style={styles.rowStaffLine} testID={`reservation-staff-${reservation.id}`}>
+          {staffIndex >= 0 ? (
+            <StaffAvatar name={staffOptions[staffIndex].name} index={staffIndex} size={12} />
+          ) : null}
+          <Text style={staffIndex >= 0 ? styles.rowStaffAssigned : styles.rowStaffUnassigned}>
+            {staffName ?? UNASSIGNED_LABEL}
+          </Text>
+        </View>
+      ) : null}
       <Text style={styles.rowCustomer}>
         {reservation.customer_name}
         {reservation.customer_phone ? ` · ${reservation.customer_phone}` : ''}
@@ -118,10 +133,25 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
   },
+  rowHeaderLeft: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.xs,
+  },
   rowTime: {
     fontSize: typography.body.fontSize,
     fontWeight: '700',
     color: colors.ink900,
+  },
+  durationChip: {
+    backgroundColor: colors.neutralSurface,
+    borderRadius: radius.pill,
+    paddingHorizontal: spacing.sm,
+    paddingVertical: 2,
+  },
+  durationChipText: {
+    fontSize: typography.micro.fontSize,
+    color: colors.ink600,
   },
   rowService: {
     fontSize: typography.body.fontSize,

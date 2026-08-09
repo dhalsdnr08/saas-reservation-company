@@ -70,6 +70,7 @@ export default function CustomerManagementScreen({ shop }: CustomerManagementScr
           <EmptyState
             icon="customer"
             title="아직 예약 이력이 있는 고객이 없습니다"
+            size="lg"
             testID="customer-list-empty"
             style={styles.emptyState}
           />

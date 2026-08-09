@@ -42,6 +42,7 @@ export default function NotificationInboxScreen({ shop }: NotificationInboxScree
           icon="notification"
           title="아직 알림이 없습니다"
           subtitle="예약이 들어오면 여기서 확인할 수 있어요"
+          size="lg"
           testID="notification-inbox-empty"
           style={styles.emptyState}
         />
