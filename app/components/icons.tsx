@@ -325,6 +325,99 @@ export function SettingsDashboardIcon({ color = colors.ink400, size = 22 }: Icon
   );
 }
 
+// 알림함(NotificationInboxScreen) 이벤트 아이콘 2종 — outbox/design-notif-calendar-home-polish-2026-08-10.md
+// 1-4절 스펙. 몸체는 위 설정 메뉴 아이콘들과 동일하게 "테두리만 + 작은 채워진 포인트 요소" 절충을 쓴다.
+
+// `reminder` — 리마인드(3일전/1일전/당일) 알림. 종 몸체(테두리만) + 손잡이/타종바/추(채움).
+export function ReminderBellIcon({ color = colors.ink400, size = 22 }: IconProps) {
+  const s = size / 22;
+  return (
+    <View style={{ width: size, height: size }}>
+      <View
+        style={{
+          position: 'absolute',
+          top: 2 * s,
+          left: 4 * s,
+          width: 14 * s,
+          height: 12 * s,
+          borderTopLeftRadius: 7 * s,
+          borderTopRightRadius: 7 * s,
+          borderBottomLeftRadius: 2 * s,
+          borderBottomRightRadius: 2 * s,
+          borderWidth: Math.max(1, 1.5 * s),
+          borderColor: color,
+        }}
+      />
+      <View
+        style={{
+          position: 'absolute',
+          top: 0,
+          left: 9.5 * s,
+          width: 3 * s,
+          height: 3 * s,
+          borderRadius: 1.5 * s,
+          backgroundColor: color,
+        }}
+      />
+      <View
+        style={{
+          position: 'absolute',
+          top: 14 * s,
+          left: 3 * s,
+          width: 16 * s,
+          height: 1.5 * s,
+          borderRadius: 1 * s,
+          backgroundColor: color,
+        }}
+      />
+      <View
+        style={{
+          position: 'absolute',
+          top: 16 * s,
+          left: 9.5 * s,
+          width: 3 * s,
+          height: 3 * s,
+          borderRadius: 1.5 * s,
+          backgroundColor: color,
+        }}
+      />
+    </View>
+  );
+}
+
+// `cancelled-event` — 알림함 예약 취소 이벤트. 원(테두리만) + 대각선 하나(45도 회전한 채움 바).
+// "위험"이 아니라 "무효/중단"을 담백하게 표현(danger 톤 대신 중립 톤과 함께 씀, 위 설계 문서 1-1절).
+export function CancelledEventIcon({ color = colors.ink400, size = 22 }: IconProps) {
+  const s = size / 22;
+  return (
+    <View style={{ width: size, height: size }}>
+      <View
+        style={{
+          position: 'absolute',
+          top: 2 * s,
+          left: 2 * s,
+          width: 18 * s,
+          height: 18 * s,
+          borderRadius: 9 * s,
+          borderWidth: Math.max(1, 1.5 * s),
+          borderColor: color,
+        }}
+      />
+      <View
+        style={{
+          position: 'absolute',
+          top: 10.25 * s,
+          left: 3 * s,
+          width: 16 * s,
+          height: Math.max(1, 1.5 * s),
+          backgroundColor: color,
+          transform: [{ rotate: '45deg' }],
+        }}
+      />
+    </View>
+  );
+}
+
 // `version` — 버전 정보. 원 안에 "i" 문자 글리프(기존 `check` 글리프와 동일한 문자 글리프 패턴).
 export function VersionIcon({ color = colors.ink400, size = 22 }: IconProps) {
   const stroke = Math.max(1, size * 0.07);

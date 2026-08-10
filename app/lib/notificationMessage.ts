@@ -1,5 +1,6 @@
 import { formatDateTimeRangeShort } from './date';
 import { NotificationEventType, NotificationQueuePayload } from '../types/notification';
+import { colors, tileTint } from '../theme/colors';
 
 export const NOTIFICATION_EVENT_LABEL: Record<NotificationEventType, string> = {
   reservation_created: '신규 예약',
@@ -20,6 +21,22 @@ export const NOTIFICATION_EVENT_TONE: Record<NotificationEventType, 'pending' | 
   reminder_3d: 'pending',
   reminder_1d: 'pending',
   reminder_dayof: 'pending',
+};
+
+// 알림함 행 왼쪽 원형 아이콘의 배경/아이콘 색(outbox/design-notif-calendar-home-polish-2026-08-10.md
+// 1-2절). 위 배지 톤(NOTIFICATION_EVENT_TONE)과는 별도 축 — 배지는 "상태"를, 이 아이콘은 "이벤트 종류"를
+// 나타내므로 둘이 항상 같은 색일 필요는 없다(취소가 대표 사례: 배지는 중립, 아이콘도 중립으로 일치시켰지만
+// 신규예약/리마인드는 배지=accent 고정인 반면 아이콘은 이벤트 구분을 위해 blue/violet을 쓴다).
+// 신규 색 토큰은 0개 — 전부 기존 tileTint(설정 메뉴 타일 전용에서 알림함까지 쓰임 확장, docs/design-system.md
+// 1-6절)와 statusColors 계열 재사용.
+export const NOTIFICATION_EVENT_ICON_TONE: Record<NotificationEventType, { bg: string; color: string }> = {
+  reservation_created: { bg: tileTint.blueBg, color: tileTint.blue },
+  reservation_confirmed: { bg: colors.successTint, color: colors.success },
+  reservation_changed: { bg: colors.accentTint, color: colors.accent },
+  reservation_cancelled: { bg: colors.neutralSurface, color: colors.ink400 },
+  reminder_3d: { bg: tileTint.violetBg, color: tileTint.violet },
+  reminder_1d: { bg: tileTint.violetBg, color: tileTint.violet },
+  reminder_dayof: { bg: tileTint.violetBg, color: tileTint.violet },
 };
 
 // 옛 큐 레코드(0002 트리거 당시)는 service_name/customer_name이 없을 수 있어 사람이 읽을 수 있는 문구로

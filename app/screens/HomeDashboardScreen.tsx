@@ -4,6 +4,7 @@ import EmptyState from '../components/EmptyState';
 import StatusBadge from '../components/StatusBadge';
 import UpcomingReservationRow from '../components/UpcomingReservationRow';
 import WeeklySummaryCard from '../components/WeeklySummaryCard';
+import { SettingsDashboardIcon } from '../components/icons';
 import { formatDateTimeShort } from '../lib/date';
 import { NOTIFICATION_EVENT_TONE } from '../lib/notificationMessage';
 import { useHomeDashboardStore } from '../store/useHomeDashboardStore';
@@ -24,6 +25,7 @@ interface HomeDashboardScreenProps {
   onGoToServices: () => void;
   onInviteStaff: () => void;
   onGoToNotifications: () => void;
+  onGoToAdminDashboard: () => void;
 }
 
 export default function HomeDashboardScreen({
@@ -34,6 +36,7 @@ export default function HomeDashboardScreen({
   onGoToServices,
   onInviteStaff,
   onGoToNotifications,
+  onGoToAdminDashboard,
 }: HomeDashboardScreenProps) {
   const { status, summary, staffOptions, allStaffNameById, fetchSummary, fetchStaffOptions } = useHomeDashboardStore();
   const notificationItems = useNotificationInboxStore((state) => state.items);
@@ -119,6 +122,14 @@ export default function HomeDashboardScreen({
         <Pressable style={styles.actionButton} onPress={onGoToCalendarNewReservation} testID="home-action-new-reservation">
           <Text style={styles.actionButtonText}>+ 새 예약</Text>
         </Pressable>
+        {role === 'owner' ? (
+          <Pressable style={styles.actionButton} onPress={onGoToAdminDashboard} testID="home-action-admin-dashboard">
+            <View style={styles.actionButtonContent}>
+              <SettingsDashboardIcon color={colors.ink900} size={16} />
+              <Text style={styles.actionButtonText}>매출 확인</Text>
+            </View>
+          </Pressable>
+        ) : null}
         {role === 'owner' ? (
           <Pressable style={styles.actionButton} onPress={onGoToServices} testID="home-action-add-service">
             <Text style={styles.actionButtonText}>+ 서비스 등록</Text>
@@ -223,6 +234,11 @@ const styles = StyleSheet.create({
     fontSize: typography.caption.fontSize + 1,
     fontWeight: '600',
     color: colors.ink900,
+  },
+  actionButtonContent: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.xs,
   },
   notificationsSection: {
     gap: spacing.sm,

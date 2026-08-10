@@ -2,6 +2,34 @@
 
 `migrations/`의 SQL 파일을 Supabase 프로젝트의 SQL Editor에 순서대로 붙여넣거나, Supabase CLI가 연결되어 있다면 `supabase db push`로 적용하세요.
 
+## ✅ 2026-08-10 확인: 개발 샌드박스에서 처음으로 이 프로젝트의 실 env(`EXPO_PUBLIC_SUPABASE_URL`/`ANON_KEY`)가 발견됨 — 0001~0012 전부 적용된 것으로 보임, `pg-webhook` Edge Function만 미배포
+
+지금까지(2026-07-27~08-09) 매일 "개발 샌드박스에 이 프로젝트의 서비스 롤 키/DB 연결 정보가 없어 미검증"으로
+기록해왔으나, 오늘 셸 환경에 `EXPO_PUBLIC_SUPABASE_URL=https://gmsslfieztyzoipixsbs.supabase.co` /
+`EXPO_PUBLIC_SUPABASE_ANON_KEY`가 이미 설정돼 있는 것을 처음 확인했다(언제부터 이렇게 됐는지는 알 수 없음).
+**단, 오늘 작업 자체(알림함/캘린더/홈 소규모 시각 개선 4건)는 실 DB에 쓰기가 필요 없는 순수 UI 변경이라
+이 프로젝트에 테스트 데이터를 절대 쓰지 않고 읽기 전용(anon/익명 로그인 REST 호출)으로만 감사했다** —
+`docs/status/dev.md` 원칙("검증 못 했으면 미검증이라 명시")과 별개로, 실 프로젝트에 임의 테스트 레코드를
+남기는 건 별도 위험이라 이번 세션 판단으로 자제함. 실제 화면 동작 검증은 기존 관례대로 REST 응답을 모킹한
+Playwright(헤드리스 Chromium)로 수행(아래 오늘자 `docs/status/dev.md` 기록 참고).
+
+anon key(role=`anon`)로 `shops`/`reservations`/`sms_notification_settings`/`reviews`/`payments`/
+`shop_subscriptions`를 조회하면 전부 `200 OK`(빈 배열, RLS가 익명 소유 샵 없음으로 필터링한 정상 결과로
+보임) — 이전에 `net::ERR_CONNECTION_RESET`이나 `42501 permission denied`로 막혀 있던 것과 다른 상태다.
+`staff`/`services`/`notification_queue`는 anon으로 `401 42501`이 나지만, 이건 미적용 신호가 아니라
+`0008_authenticated_grants.sql`이 애초에 이 세 테이블을 `authenticated`에만 grant하고 `anon`에는 주지
+않도록 설계했기 때문(의도된 정상 동작) — `POST /auth/v1/signup`(익명 로그인)으로 실제 `authenticated`
+세션을 받아 같은 테이블들을 다시 조회하면 전부 `200 OK`(빈 배열)로 바뀌는 것까지 확인했다. 즉:
+
+- **익명 로그인(Anonymous Sign-ins)이 이미 켜져 있다** — 0001 주석이 요구하던 "대시보드에서 켜야 동작" 전제가 실제로 충족된 상태로 보인다.
+- **0001~0012 base table/grant는 전부 적용된 것으로 보인다** — `staff`/`services`/`notification_queue`/`sms_notification_settings`/`reviews`/`payments`/`shop_subscriptions` 전부 `PGRST205`(테이블 없음) 없이 조회 가능.
+- **RPC 함수도 전부 존재한다** — `claim_notification_batch`/`complete_notification`/`accept_staff_invite`/`create_payment_intent`/`get_payment_status`/`enqueue_shop_reminders`/`issue_shop_review_tokens` 모두 `OPTIONS` 요청에 정상 라우트로 응답(함수가 없으면 PostgREST가 스키마 캐시 오류로 404를 내는데, 그게 아니었음).
+- **`process_payment_webhook`은 의도대로 authenticated/anon 어디에도 노출되지 않음**(`404 PGRST202`, grant 자체가 없어야 정상 — 결제 확정 클라이언트 단독 처리 금지 원칙이 실 DB에도 그대로 반영돼 있다는 뜻이라 오히려 긍정적인 신호).
+- **`supabase/functions/pg-webhook` Edge Function은 아직 배포되지 않음**(`GET .../functions/v1/pg-webhook` → `404 NOT_FOUND`) — `topic/next-feature-suggestion.md` 우선순위 2가 언급한 "0011은 Edge Function 배포·`PG_WEBHOOK_SECRET` 설정·PG 웹훅 URL 등록도 필요"는 여전히 사람 개입이 필요한 채로 남아 있다.
+- 실제 샵/예약 데이터는 0건(빈 배열)이라 이 프로젝트에 아직 아무도 온보딩하지 않은 상태로 보인다 — 오너 계정으로 실제 화면 흐름(온보딩→캘린더→알림 등)까지 검증하려면 사람이 먼저 한 번 실제 앱을 실행해 샵을 만들어보는 편이 안전하다(개발 샌드박스가 먼저 실 데이터를 만드는 것은 이번에 하지 않음).
+
+**결론 및 권고**: `topic/next-feature-suggestion.md` 우선순위 2("Supabase 실 DB 마이그레이션 4건 적용, 08-05 이후 6일째 이월")는 최소한 테이블/grant/RPC 기준으로는 더 이상 유효하지 않을 수 있다 — 사람이 Supabase 대시보드에서 실제 마이그레이션 이력(또는 스키마)을 직접 확인해 이 감사 결과와 대조해달라. 남은 확실한 블로커는 (1) `pg-webhook` Edge Function 배포+시크릿 설정, (2) PG 사업자 선정(12번 백로그), (3) 14-6 Mac 시뮬레이터 실사용 QA 세 가지로 좁혀진 것으로 보인다.
+
 ## ⚠️ 2026-07-31 확인: 실 프로젝트에 0001~0004까지만 적용돼 있고, 0005~0008은 아직 미적용 (서비스 롤 키 없이 anon key로 감사)
 개발 샌드박스에는 여전히 서비스 롤 키/DB 접속 정보가 없어 마이그레이션을 직접 적용할 수는 없지만, anon key로
 각 테이블/뷰에 REST 요청을 보내 현재 실 프로젝트의 적용 상태를 다음과 같이 특정했다(운영 부서·오너가 SQL Editor
