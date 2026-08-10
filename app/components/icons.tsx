@@ -1,11 +1,38 @@
-// 백로그 14-3 "아이콘 세트 전면 적용" — outbox/design-icon-set-2026-08-07.md 4절 신규 View 도형 스펙 구현.
-// react-native-svg/lucide-react-native 네이티브 링킹 블로커(docs/design-system.md 6절)가 아직 유효해
-// 신규 네이티브 의존성 없이 View/Text 조합만으로 만든다. 향후 블로커가 풀리면 각 컴포넌트를
-// 레지스트리의 lucide 아이콘명으로 1:1 스왑할 수 있다(설계 문서 4절 각 소절 상단 주석 참고).
+// 백로그 14-3 "아이콘 세트 전면 적용"이 도입한 View 도형 아이콘 12종을 실제 SVG(lucide-react-native)로
+// 전환했다(2026-08-10, react-native-svg 네이티브 링킹 블로커 해소 — 오민욱님이 `expo run:android`로
+// Dev Client 네이티브 빌드에 성공해 네이티브 모듈 추가가 가능해짐). 각 함수 아래 주석의 lucide명은
+// `docs/design-system.md` 6절 레지스트리에 처음부터 기록해둔 매핑을 그대로 따른 것 — 그 문서가
+// "향후 lucide-react-native 도입 시 레지스트리의 lucide명으로 1:1 스왑 가능"이라고 여러 차례 명시해둔
+// 대로 아이콘 형태만 교체하고 색/사이즈 계약(IconProps: color/size)은 그대로 유지한다(이번 범위에
+// 색 톤 변경은 포함하지 않음 — 다음 단계에서 별도 진행 예정).
 //
-// 스펙 원안은 22×22(customer)/24×22(team) 박스 기준 고정 px 값이라, size prop으로 다른 크기에도
-// 쓸 수 있도록(탭바 20px, 빈 상태 히어로 28px) 22 기준 스케일 팩터를 곱해 비례 축소/확대한다.
-import { Text, View } from 'react-native';
+// 레지스트리에 lucide 매핑이 없는 항목(빈 상태 대형 일러스트 `emptyIllustrations.tsx`의 커스텀 라인아트
+// 3종, 탭바/체크박스/화살표 등 원래부터 텍스트 글리프였던 모드 A 항목들)은 이번 전환 범위에서 제외했다 —
+// 상세 판단 근거는 `docs/design-system.md` 6절 갱신 노트 참고.
+// 배럴(`lucide-react-native`)에서 그냥 import하면 Metro가 트리쉐이킹을 못 해 미사용 아이콘
+// 1500여 개가 전부 웹 번들에 들려온다(직접 확인: 배럴 import 시 991KB→2.9MB, 369→2170 모듈).
+// 패키지가 공식으로 지원하는 아이콘별 서브패스(`lucide-react-native/icons/<kebab-name>`, package.json
+// exports map)로 개별 import해 번들 크기를 원래 수준으로 유지한다. import 지역명은 문서(레지스트리)
+// 표기와 맞추되, 실제 파일명이 리네임된 두 경우만 실제 파일 경로를 쓴다(`home`→`house`,
+// `bar-chart-3`→`chart-column`, 위 각 함수 주석 참고).
+//
+// ⚠️ 서브패스 import를 쓰면 `npx tsc --noEmit`이 기본 Node 콜스택 크기에서 `RangeError: Maximum
+// call stack size exceeded`로 죽는다(TypeScript 6.0.3 + 각 아이콘 .d.ts가 공유 배럴 타입을 반복
+// 참조하는 조합 문제로 보임, 타입 오류 아님 — `node --stack-size=8000`으로 늘리면 통과). 이 저장소
+// 검증 관례(`npx tsc --noEmit`)를 그대로 쓰면 이 파일이 원인인 것처럼 오해할 수 있으므로, 이제부터는
+// `npm run typecheck`(package.json에 스택 크기 늘린 스크립트로 추가함)를 쓴다.
+import Ban from 'lucide-react-native/icons/ban';
+import Bell from 'lucide-react-native/icons/bell';
+import BarChart3 from 'lucide-react-native/icons/chart-column';
+import CreditCard from 'lucide-react-native/icons/credit-card';
+import Crown from 'lucide-react-native/icons/crown';
+import Home from 'lucide-react-native/icons/house';
+import Info from 'lucide-react-native/icons/info';
+import LayoutGrid from 'lucide-react-native/icons/layout-grid';
+import MessageCircle from 'lucide-react-native/icons/message-circle';
+import Tag from 'lucide-react-native/icons/tag';
+import User from 'lucide-react-native/icons/user';
+import Users from 'lucide-react-native/icons/users';
 import { colors } from '../theme/colors';
 
 interface IconProps {
@@ -13,427 +40,67 @@ interface IconProps {
   size?: number;
 }
 
-// 4-1. `customer` (사람 1인) — 탭바 `☺` 교체, 고객 빈 상태
+// 레지스트리 id `customer` → lucide `user`. 탭바("고객" 탭, 기존 ☺ 교체)와 고객 빈 상태에서 재사용.
 export function CustomerIcon({ color = colors.ink400, size = 22 }: IconProps) {
-  const s = size / 22;
-  return (
-    <View style={{ width: size, height: size }}>
-      <View
-        style={{
-          position: 'absolute',
-          top: 2 * s,
-          left: 7 * s,
-          width: 8 * s,
-          height: 8 * s,
-          borderRadius: 4 * s,
-          backgroundColor: color,
-        }}
-      />
-      <View
-        style={{
-          position: 'absolute',
-          bottom: 0,
-          left: 3 * s,
-          width: 16 * s,
-          height: 12 * s,
-          overflow: 'hidden',
-        }}
-      >
-        <View
-          style={{
-            width: 16 * s,
-            height: 16 * s,
-            borderRadius: 8 * s,
-            backgroundColor: color,
-          }}
-        />
-      </View>
-    </View>
-  );
+  return <User color={color} size={size} />;
 }
 
-// 4-2. `team` (사람 2인 이상 — 직원/팀). `filled=false`(border-only 버전, 신규)는 설정 메뉴
-// "직원 관리" 타일(모드 C)에서 쓴다 — outbox/design-settings-icons-2026-08-09.md 4절.
+// 레지스트리 id `team` → lucide `users`. `filled` prop(설정 메뉴 "직원 관리" 타일에서 false로 호출,
+// outbox/design-settings-icons-2026-08-09.md 4절 "border-only 변형")은 View 도형 시절엔 배경 채움 유무로
+// 구현했던 것을 SVG의 `fill`로 옮겨 그대로 재현한다 — stroke(선)는 항상 그려지고, filled=true일 때만
+// 안쪽도 같은 색으로 채운다.
 export function TeamIcon({ color = colors.ink400, size = 22, filled = true }: IconProps & { filled?: boolean }) {
-  const s = size / 22;
-  const width = 24 * s;
-  const stroke = Math.max(1, 1.5 * s);
-  const shapeStyle = filled
-    ? { backgroundColor: color }
-    : { borderWidth: stroke, borderColor: color, backgroundColor: 'transparent' };
-  return (
-    <View style={{ width, height: size }}>
-      <View
-        style={[
-          {
-            position: 'absolute',
-            top: 2 * s,
-            left: 3 * s,
-            width: 7 * s,
-            height: 7 * s,
-            borderRadius: 3.5 * s,
-          },
-          shapeStyle,
-        ]}
-      />
-      <View
-        style={[
-          {
-            position: 'absolute',
-            top: 2 * s,
-            left: 11 * s,
-            width: 7 * s,
-            height: 7 * s,
-            borderRadius: 3.5 * s,
-          },
-          shapeStyle,
-        ]}
-      />
-      <View
-        style={{
-          position: 'absolute',
-          bottom: 0,
-          left: 2 * s,
-          width: 20 * s,
-          height: 10 * s,
-          overflow: 'hidden',
-        }}
-      >
-        <View
-          style={[
-            {
-              width: 20 * s,
-              height: 20 * s,
-              borderRadius: 10 * s,
-            },
-            shapeStyle,
-          ]}
-        />
-      </View>
-    </View>
-  );
+  return <Users color={color} size={size} fill={filled ? color : 'none'} />;
 }
 
-// 4-3. `service` (서비스/상품) — 둥근 사각 칩 윤곽 + 가격표 점
+// 레지스트리 id `service` → lucide `tag`.
 export function ServiceIcon({ color = colors.ink400, size = 22 }: IconProps) {
-  const s = size / 22;
-  return (
-    <View style={{ width: size, height: size }}>
-      <View
-        style={{
-          position: 'absolute',
-          left: 2 * s,
-          top: 4 * s,
-          width: 18 * s,
-          height: 14 * s,
-          borderRadius: 4 * s,
-          borderWidth: Math.max(1, 1.5 * s),
-          borderColor: color,
-        }}
-      />
-      <View
-        style={{
-          position: 'absolute',
-          left: 18 * s,
-          top: 1 * s,
-          width: 4 * s,
-          height: 4 * s,
-          borderRadius: 2 * s,
-          backgroundColor: color,
-        }}
-      />
-    </View>
-  );
+  return <Tag color={color} size={size} />;
 }
 
-// 4-4. `payment` (결제/카드) — 카드 윤곽 + 마그네틱 스트라이프
+// 레지스트리 id `payment` → lucide `credit-card`.
 export function PaymentIcon({ color = colors.ink400, size = 22 }: IconProps) {
-  const s = size / 22;
-  return (
-    <View style={{ width: size, height: size }}>
-      <View
-        style={{
-          position: 'absolute',
-          left: 2 * s,
-          top: 4.5 * s,
-          width: 18 * s,
-          height: 13 * s,
-          borderRadius: 3 * s,
-          borderWidth: Math.max(1, 1.5 * s),
-          borderColor: color,
-        }}
-      />
-      <View
-        style={{
-          position: 'absolute',
-          left: 2 * s,
-          top: 8.5 * s,
-          width: 18 * s,
-          height: 1.5 * s,
-          backgroundColor: color,
-        }}
-      />
-    </View>
-  );
+  return <CreditCard color={color} size={size} />;
 }
 
-// 4-5. `no-data` (막대 그래프) — 지표/차트 데이터 없음
+// 레지스트리 id `no-data` → lucide `bar-chart-3`(현재 lucide 패키지에서는 `chart-column`의
+// 하위 호환 별칭으로 재수출되지만, 문서 표기와 일치시키기 위해 `BarChart3` import명을 그대로 쓴다).
 export function NoDataIcon({ color = colors.ink400, size = 22 }: IconProps) {
-  const s = size / 22;
-  return (
-    <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 3 * s, width: size, height: 18 * s }}>
-      <View style={{ width: 4 * s, height: 8 * s, borderRadius: 1 * s, backgroundColor: color }} />
-      <View style={{ width: 4 * s, height: 14 * s, borderRadius: 1 * s, backgroundColor: color }} />
-      <View style={{ width: 4 * s, height: 10 * s, borderRadius: 1 * s, backgroundColor: color }} />
-    </View>
-  );
+  return <BarChart3 color={color} size={size} />;
 }
 
-// 설정 메뉴 행 아이콘(모드 C) 신규 5종 — outbox/design-settings-icons-2026-08-09.md 4절.
-// 몸체는 border-only(테두리만)를 기본으로 하되, 순수 테두리만으로 삼각형을 그리기 어려운 부분
-// (지붕/말풍선 꼬리/왕관 뾰족함)은 기존 ServiceIcon의 가격점·PaymentIcon의 스트라이프와 동일하게
-// "작은 채워진 포인트 요소" 절충으로 처리한다(이 코드베이스의 기존 border-only 아이콘들도 이미
-// 그런 절충을 쓰고 있어 일관됨).
-
-// `shop-info` — 샵 정보. 지붕 삼각형(채움) + 벽체 사각형(테두리만).
+// 설정 메뉴 행 아이콘(모드 C) — 레지스트리 id `shop-info` → lucide `home`(위 `BarChart3`와 동일한 이유로
+// `Home` import명 유지, 실제로는 `house` 아이콘의 별칭).
 export function ShopInfoIcon({ color = colors.ink400, size = 22 }: IconProps) {
-  const s = size / 22;
-  return (
-    <View style={{ width: size, height: size }}>
-      <View
-        style={{
-          position: 'absolute',
-          top: 2 * s,
-          left: 3 * s,
-          width: 0,
-          height: 0,
-          borderLeftWidth: 8 * s,
-          borderRightWidth: 8 * s,
-          borderBottomWidth: 7 * s,
-          borderLeftColor: 'transparent',
-          borderRightColor: 'transparent',
-          borderBottomColor: color,
-        }}
-      />
-      <View
-        style={{
-          position: 'absolute',
-          top: 9 * s,
-          left: 5 * s,
-          width: 12 * s,
-          height: 11 * s,
-          borderRadius: 1 * s,
-          borderWidth: Math.max(1, 1.5 * s),
-          borderColor: color,
-        }}
-      />
-    </View>
-  );
+  return <Home color={color} size={size} />;
 }
 
-// `sms` — 문자 자동발송 설정. 말풍선 몸체(테두리만) + 꼬리 삼각형(채움).
+// 레지스트리 id `sms` → lucide `message-circle`.
 export function SmsIcon({ color = colors.ink400, size = 22 }: IconProps) {
-  const s = size / 22;
-  return (
-    <View style={{ width: size, height: size }}>
-      <View
-        style={{
-          position: 'absolute',
-          top: 2 * s,
-          left: 2 * s,
-          width: 18 * s,
-          height: 13 * s,
-          borderRadius: 5 * s,
-          borderWidth: Math.max(1, 1.5 * s),
-          borderColor: color,
-        }}
-      />
-      <View
-        style={{
-          position: 'absolute',
-          top: 13.5 * s,
-          left: 6 * s,
-          width: 0,
-          height: 0,
-          borderLeftWidth: 3 * s,
-          borderRightWidth: 3 * s,
-          borderTopWidth: 4 * s,
-          borderLeftColor: 'transparent',
-          borderRightColor: 'transparent',
-          borderTopColor: color,
-        }}
-      />
-    </View>
-  );
+  return <MessageCircle color={color} size={size} />;
 }
 
-// `subscription` — 구독 관리. 왕관(삼각형 3개, 가운데가 가장 높음) + 하단 받침 바.
+// 레지스트리 id `subscription` → lucide `crown`.
 export function SubscriptionIcon({ color = colors.ink400, size = 22 }: IconProps) {
-  const s = size / 22;
-  const peak = (left: number, top: number, height: number) => ({
-    position: 'absolute' as const,
-    top: top * s,
-    left: left * s,
-    width: 0,
-    height: 0,
-    borderLeftWidth: 3 * s,
-    borderRightWidth: 3 * s,
-    borderBottomWidth: height * s,
-    borderLeftColor: 'transparent',
-    borderRightColor: 'transparent',
-    borderBottomColor: color,
-  });
-  return (
-    <View style={{ width: size, height: size }}>
-      <View style={peak(3, 6, 8)} />
-      <View style={peak(9, 3, 11)} />
-      <View style={peak(15, 6, 8)} />
-      <View
-        style={{
-          position: 'absolute',
-          bottom: 3 * s,
-          left: 3 * s,
-          width: 16 * s,
-          height: 2.5 * s,
-          borderRadius: 1 * s,
-          backgroundColor: color,
-        }}
-      />
-    </View>
-  );
+  return <Crown color={color} size={size} />;
 }
 
-// `dashboard` — 관리자 대시보드(설정 메뉴 전용, 기존 NoDataIcon의 막대 3개 대신 2×2 그리드).
+// 레지스트리 id `dashboard` → lucide `layout-grid`.
 export function SettingsDashboardIcon({ color = colors.ink400, size = 22 }: IconProps) {
-  const s = size / 22;
-  const stroke = Math.max(1, 1.5 * s);
-  const cellStyle = {
-    position: 'absolute' as const,
-    width: 8 * s,
-    height: 8 * s,
-    borderRadius: 2 * s,
-    borderWidth: stroke,
-    borderColor: color,
-  };
-  return (
-    <View style={{ width: size, height: size }}>
-      <View style={[cellStyle, { top: 2 * s, left: 2 * s }]} />
-      <View style={[cellStyle, { top: 2 * s, left: 12 * s }]} />
-      <View style={[cellStyle, { top: 12 * s, left: 2 * s }]} />
-      <View style={[cellStyle, { top: 12 * s, left: 12 * s }]} />
-    </View>
-  );
+  return <LayoutGrid color={color} size={size} />;
 }
 
-// 알림함(NotificationInboxScreen) 이벤트 아이콘 2종 — outbox/design-notif-calendar-home-polish-2026-08-10.md
-// 1-4절 스펙. 몸체는 위 설정 메뉴 아이콘들과 동일하게 "테두리만 + 작은 채워진 포인트 요소" 절충을 쓴다.
-
-// `reminder` — 리마인드(3일전/1일전/당일) 알림. 종 몸체(테두리만) + 손잡이/타종바/추(채움).
-export function ReminderBellIcon({ color = colors.ink400, size = 22 }: IconProps) {
-  const s = size / 22;
-  return (
-    <View style={{ width: size, height: size }}>
-      <View
-        style={{
-          position: 'absolute',
-          top: 2 * s,
-          left: 4 * s,
-          width: 14 * s,
-          height: 12 * s,
-          borderTopLeftRadius: 7 * s,
-          borderTopRightRadius: 7 * s,
-          borderBottomLeftRadius: 2 * s,
-          borderBottomRightRadius: 2 * s,
-          borderWidth: Math.max(1, 1.5 * s),
-          borderColor: color,
-        }}
-      />
-      <View
-        style={{
-          position: 'absolute',
-          top: 0,
-          left: 9.5 * s,
-          width: 3 * s,
-          height: 3 * s,
-          borderRadius: 1.5 * s,
-          backgroundColor: color,
-        }}
-      />
-      <View
-        style={{
-          position: 'absolute',
-          top: 14 * s,
-          left: 3 * s,
-          width: 16 * s,
-          height: 1.5 * s,
-          borderRadius: 1 * s,
-          backgroundColor: color,
-        }}
-      />
-      <View
-        style={{
-          position: 'absolute',
-          top: 16 * s,
-          left: 9.5 * s,
-          width: 3 * s,
-          height: 3 * s,
-          borderRadius: 1.5 * s,
-          backgroundColor: color,
-        }}
-      />
-    </View>
-  );
-}
-
-// `cancelled-event` — 알림함 예약 취소 이벤트. 원(테두리만) + 대각선 하나(45도 회전한 채움 바).
-// "위험"이 아니라 "무효/중단"을 담백하게 표현(danger 톤 대신 중립 톤과 함께 씀, 위 설계 문서 1-1절).
-export function CancelledEventIcon({ color = colors.ink400, size = 22 }: IconProps) {
-  const s = size / 22;
-  return (
-    <View style={{ width: size, height: size }}>
-      <View
-        style={{
-          position: 'absolute',
-          top: 2 * s,
-          left: 2 * s,
-          width: 18 * s,
-          height: 18 * s,
-          borderRadius: 9 * s,
-          borderWidth: Math.max(1, 1.5 * s),
-          borderColor: color,
-        }}
-      />
-      <View
-        style={{
-          position: 'absolute',
-          top: 10.25 * s,
-          left: 3 * s,
-          width: 16 * s,
-          height: Math.max(1, 1.5 * s),
-          backgroundColor: color,
-          transform: [{ rotate: '45deg' }],
-        }}
-      />
-    </View>
-  );
-}
-
-// `version` — 버전 정보. 원 안에 "i" 문자 글리프(기존 `check` 글리프와 동일한 문자 글리프 패턴).
+// 레지스트리 id `version` → lucide `info`.
 export function VersionIcon({ color = colors.ink400, size = 22 }: IconProps) {
-  const stroke = Math.max(1, size * 0.07);
-  return (
-    <View
-      style={{
-        width: size,
-        height: size,
-        borderRadius: size / 2,
-        borderWidth: stroke,
-        borderColor: color,
-        alignItems: 'center',
-        justifyContent: 'center',
-      }}
-    >
-      <Text style={{ color, fontSize: size * 0.6, fontWeight: '700', fontStyle: 'italic' }}>i</Text>
-    </View>
-  );
+  return <Info color={color} size={size} />;
+}
+
+// 알림함 이벤트 아이콘(2026-08-10 신규) — 레지스트리 id `reminder` → lucide `bell`.
+export function ReminderBellIcon({ color = colors.ink400, size = 22 }: IconProps) {
+  return <Bell color={color} size={size} />;
+}
+
+// 레지스트리 id `cancelled-event` → lucide `ban`.
+export function CancelledEventIcon({ color = colors.ink400, size = 22 }: IconProps) {
+  return <Ban color={color} size={size} />;
 }
