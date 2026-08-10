@@ -2,6 +2,7 @@ import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-nati
 import StaffAvatar from './StaffAvatar';
 import StatusBadge from './StatusBadge';
 import { formatDurationLabel, formatTimeRange } from '../lib/date';
+import { getStaffColor } from '../lib/staffColor';
 import { Reservation, ReservationStatus } from '../types/reservation';
 import { Staff } from '../types/staff';
 import { colors, shadow } from '../theme/colors';
@@ -59,8 +60,17 @@ export default function ReservationRow({
       : allStaffNameById[reservation.staff_id] ?? UNASSIGNED_LABEL
     : null;
 
+  // 카드 왼쪽 담당자 색 레일(outbox/design-notif-calendar-home-polish-2026-08-10.md A-3절).
+  // TimelineReservationList의 카드 바깥 타임라인 레일(점+세로선, 시간 순서=중립)과는 별도 레이어라
+  // 겹치지 않는다 — 이건 카드 테두리 자체(담당자=색상)다. showStaffLine=false 호출부(0~1명 타임라인)도
+  // 항상 켜둔다(컴포넌트 하나가 항상 같은 규칙을 따르는 편이 유지보수상 단순함, 위 설계 문서 근거).
+  const railColor = staffIndex >= 0 ? getStaffColor(staffIndex) : colors.ink400;
+
   return (
-    <View style={styles.row} testID={testID ?? `reservation-row-${reservation.id}`}>
+    <View
+      style={[styles.row, { borderLeftWidth: 4, borderLeftColor: railColor }]}
+      testID={testID ?? `reservation-row-${reservation.id}`}
+    >
       <View style={styles.rowHeader}>
         <View style={styles.rowHeaderLeft}>
           <Text style={styles.rowTime}>{formatTimeRange(reservation.start_at, reservation.end_at)}</Text>

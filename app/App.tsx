@@ -102,6 +102,15 @@ export default function App() {
 
   const goToNotifications = () => setMainTab('notifications');
 
+  // 홈 화면 "매출 확인" 빠른 진입점(outbox/design-notif-calendar-home-polish-2026-08-10.md B절) —
+  // 설정 메뉴를 거치지 않고 관리자 대시보드로 바로 이동. settingsSubView==='dashboard' &&
+  // currentRole==='owner'일 때만 실제 화면을 렌더링하는 기존 라우팅 가드를 그대로 재사용하므로,
+  // 직원 계정이 어떤 경로로든 이 상태에 도달해도 화면은 비어 보인다는 기존 원칙 그대로 유지된다.
+  const goToAdminDashboard = () => {
+    setSettingsSubView('dashboard');
+    setMainTab('settings');
+  };
+
   if (customerShopId === undefined || staffInviteCode === undefined || reviewToken === undefined) {
     return (
       <View style={styles.centered} testID="app-loading">
@@ -189,6 +198,7 @@ export default function App() {
           onGoToServices={goToServices}
           onInviteStaff={goToInviteStaff}
           onGoToNotifications={goToNotifications}
+          onGoToAdminDashboard={goToAdminDashboard}
         />
       );
     } else if (mainTab === 'calendar') {

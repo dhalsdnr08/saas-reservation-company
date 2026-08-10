@@ -2,14 +2,43 @@ import { useEffect } from 'react';
 import { FlatList, StyleSheet, Text, View } from 'react-native';
 import EmptyState from '../components/EmptyState';
 import StatusBadge from '../components/StatusBadge';
+import { CancelledEventIcon, ReminderBellIcon } from '../components/icons';
 import { formatDateTimeShort } from '../lib/date';
-import { NOTIFICATION_EVENT_LABEL, NOTIFICATION_EVENT_TONE } from '../lib/notificationMessage';
+import { NOTIFICATION_EVENT_ICON_TONE, NOTIFICATION_EVENT_LABEL, NOTIFICATION_EVENT_TONE } from '../lib/notificationMessage';
 import { useNotificationInboxStore } from '../store/useNotificationInboxStore';
-import { NotificationInboxItem } from '../types/notification';
+import { NotificationEventType, NotificationInboxItem } from '../types/notification';
 import { Shop } from '../types/shop';
 import { colors, shadow } from '../theme/colors';
 import { spacing, radius } from '../theme/spacing';
 import { typography } from '../theme/typography';
+
+// 신규예약/확정/변경은 새 View 도형 없이 기존 글리프를 재사용한다(취소=X, 리마인드=종만 신규 도형).
+const NOTIFICATION_EVENT_GLYPH: Partial<Record<NotificationEventType, string>> = {
+  reservation_created: '▦',
+  reservation_confirmed: '✓',
+  reservation_changed: '⇄',
+};
+
+// 알림함 행 왼쪽 이벤트 아이콘(원 32px + 아이콘 16px) — outbox/design-notif-calendar-home-polish-2026-08-10.md
+// 1-3·1-4절.
+function NotificationEventIcon({ eventType }: { eventType: NotificationEventType }) {
+  const tone = NOTIFICATION_EVENT_ICON_TONE[eventType];
+  const isReminder = eventType === 'reminder_3d' || eventType === 'reminder_1d' || eventType === 'reminder_dayof';
+  return (
+    <View
+      style={[styles.eventIconCircle, { backgroundColor: tone.bg }]}
+      testID={`notification-icon-${eventType}`}
+    >
+      {eventType === 'reservation_cancelled' ? (
+        <CancelledEventIcon color={tone.color} size={16} />
+      ) : isReminder ? (
+        <ReminderBellIcon color={tone.color} size={16} />
+      ) : (
+        <Text style={[styles.eventIconGlyph, { color: tone.color }]}>{NOTIFICATION_EVENT_GLYPH[eventType]}</Text>
+      )}
+    </View>
+  );
+}
 
 interface NotificationInboxScreenProps {
   shop: Shop;
@@ -63,7 +92,10 @@ function NotificationRow({ item }: { item: NotificationInboxItem }) {
   return (
     <View style={styles.row} testID={`notification-row-${item.id}`}>
       <View style={styles.rowHeader}>
-        <StatusBadge status={NOTIFICATION_EVENT_TONE[item.eventType]} label={NOTIFICATION_EVENT_LABEL[item.eventType]} />
+        <View style={styles.rowHeaderLeft}>
+          <NotificationEventIcon eventType={item.eventType} />
+          <StatusBadge status={NOTIFICATION_EVENT_TONE[item.eventType]} label={NOTIFICATION_EVENT_LABEL[item.eventType]} />
+        </View>
         <Text style={styles.rowTime}>{formatDateTimeShort(item.createdAt)}</Text>
       </View>
       <Text style={styles.rowMessage}>{item.message}</Text>
@@ -127,6 +159,23 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
+  },
+  rowHeaderLeft: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.xs,
+  },
+  eventIconCircle: {
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  eventIconGlyph: {
+    fontSize: 16,
+    fontWeight: '700',
+    lineHeight: 18,
   },
   rowTime: {
     fontSize: typography.caption.fontSize,
