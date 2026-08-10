@@ -1,4 +1,5 @@
-import { StyleSheet, Text, View } from 'react-native';
+import Star from 'lucide-react-native/icons/star';
+import { StyleSheet, View } from 'react-native';
 import {
   PaymentIcon,
   ServiceIcon,
@@ -67,8 +68,9 @@ function renderIcon(id: SettingsIconId, color: string) {
     case 'sms':
       return <SmsIcon color={color} size={ICON_SIZE} />;
     case 'reviews':
-      // 채워지지 않은 상태이므로 ☆(outline) — 채워진 ★(StarRating)와 구분(4절).
-      return <Text style={[styles.glyph, { color }]}>☆</Text>;
+      // 채워지지 않은 상태이므로 outline(fill='none') — 채워진 별(StarRating)과 구분(4절).
+      // 레지스트리 "재사용" 규칙대로 `rating` id의 lucide `star`를 그대로 쓴다.
+      return <Star color={color} size={ICON_SIZE} />;
     case 'staff':
       return <TeamIcon color={color} size={ICON_SIZE} filled={false} />;
     case 'services':
@@ -93,8 +95,5 @@ const styles = StyleSheet.create({
     borderRadius: TILE_SIZE / 2,
     alignItems: 'center',
     justifyContent: 'center',
-  },
-  glyph: {
-    fontSize: ICON_SIZE - 2,
   },
 });

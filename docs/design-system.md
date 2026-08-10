@@ -270,11 +270,15 @@
 - **서브 화면**(탭 화면 안에서 더 들어간 화면 — 예: 설정 → 직원 관리, 고객 리스트 → 고객 예약 이력)은 기존 패턴대로 상단에 `‹ 이전 화면 이름` 뒤로가기를 유지한다.
 - 설정 탭처럼 여러 서브 화면으로 갈라지는 목적지는 "메뉴 리스트 → 각 서브 화면" 2단 구조를 쓰고, 서브 화면 자체는 새 컴포넌트를 만들지 않고 기존 화면(직원 관리/서비스 관리 등)을 그대로 재사용한다.
 
-## 6. 아이콘 세트 (2026-08-07 레지스트리로 갱신)
+## 6. 아이콘 세트 (2026-08-07 레지스트리로 갱신, 2026-08-10 lucide 전환 완료)
 
-실제 구현 단계(네이티브 링킹 검증 가능해지는 시점)에서는 **`lucide-react-native`**로 통일하는 것을 제안합니다. 이유: 트리쉐이킹 가능한 line-icon 세트로 React Native/Expo와 호환이 좋고, 무게감이 가벼워 이 시스템의 "따뜻하지만 과하지 않은" 톤과 잘 맞음(두껍고 채워진 아이콘보다 line 아이콘이 잉크 네이비/코럴 팔레트와 어울림).
+**✅ 2026-08-10 구현 완료**: `react-native-svg`/`lucide-react-native` 네이티브 링킹 블로커가 해소됐습니다(오민욱님이 `expo run:android`로 Dev Client 네이티브 빌드에 성공, 네이티브 모듈 추가 가능). 아래 레지스트리의 **모드 B/C 아이콘 전부(View 도형이었던 것)**와 **탭바 4개(홈/캘린더/알림/설정, 기존 텍스트 글리프)**를 `lucide-react-native`의 실제 SVG 컴포넌트로 교체했습니다 — 각 항목의 "향후 lucide명" 컬럼이 그대로 실제 구현이 됐습니다. `app/components/icons.tsx` 상단 주석에 세부 구현 노트(번들 크기 이슈로 배럴 대신 아이콘별 서브패스 import 사용, TypeScript 6.0.3 콜스택 이슈로 `npm run typecheck` 신설)가 있습니다.
 
-**현재 상태(2026-08-07 기준)**: `react-native-svg`(lucide-react-native 피어 의존성) 네이티브 링킹 블로커가 아직 유효합니다(마지막 확인 2026-08-03, 개발 부서 재확인 권장). 그동안 쓰는 **아이콘 레지스트리**를 아래에 정본으로 둡니다 — 전부 `View`/`Text`만으로 구현하고, 향후 lucide 도입 시 `lucide명` 컬럼으로 그대로 스왑합니다. 상세 도형 스펙·화면별 적용은 `outbox/design-icon-set-2026-08-07.md` 참고.
+**아직 전환하지 않은 것(이번 범위 밖, 설계 판단)**:
+- **빈 상태(EmptyState) 대형 일러스트 3종**(`app/components/emptyIllustrations.tsx`) — 클립/그리드선/포인트 배지까지 있는 커스텀 라인아트라 레지스트리에 애초에 lucide 매핑이 없습니다. 단순 아이콘 1개로 대체하면 디자인이 후퇴하므로 이번 전환에서 제외했습니다. 원하면 별도 설계 검토(대형 일러스트를 유지할지, lucide 조합으로 재설계할지)가 필요합니다.
+- **모드 A 중 탭바 이외**(체크/뒤로가기/더보기/추가, `EmptyState`의 calendar/notification/rating/broken-link 글리프, `StarRating`의 채워진 별) — 이번 요청 범위(탭바/설정 타일/빈 상태 아이콘/알림함 이벤트 아이콘)에 포함되지 않아 그대로 텍스트 글리프로 남아 있습니다.
+
+실제 구현 단계 이전(2026-08-07~08-10)에는 **`lucide-react-native`**로 통일하는 것을 제안만 해뒀습니다. 이유: 트리쉐이킹 가능한 line-icon 세트로 React Native/Expo와 호환이 좋고, 무게감이 가벼워 이 시스템의 "따뜻하지만 과하지 않은" 톤과 잘 맞음(두껍고 채워진 아이콘보다 line 아이콘이 잉크 네이비/코럴 팔레트와 어울림). 아래 레지스트리는 그 시절 작성된 정본을 그대로 두되, 구현된 행은 "렌더" 컬럼에 실제 상태를 덧붙였습니다. 상세 도형 스펙(구현 이전 View 버전)·화면별 적용은 `outbox/design-icon-set-2026-08-07.md` 참고.
 
 ### 6-1. 표현 방식 3종
 
@@ -292,43 +296,43 @@
 
 | id | 의미 | 모드 | 렌더 | 색 | 향후 lucide명 | 사용처 |
 |---|---|---|---|---|---|---|
-| `home` | 홈 | A | 글리프 `⌂` | `ink.400`→`ink.900` | `home` | 탭바 |
-| `calendar` | 일정 | A/B | 글리프 `▦` | `ink.400`→`ink.900` (A) / `ink.400` (B) | `calendar-days` | 탭바, 캘린더/홈 빈 상태 |
-| `customer` | 고객(1인) | A/B | View 도형(원+반원) | `ink.400`→`ink.900` (A) / `ink.400` (B) | `user` | 탭바(`☺`에서 교체 필요, 미착수), 고객 빈 상태 |
-| `team` | 직원/팀 | B | View 도형(머리 2개+넓은 반원) | `ink.400` | `users` | 직원관리/관리자대시보드 빈 상태 |
-| `notification` | 알림 | A/B | 글리프 `◔` | `ink.400`→`ink.900` (A) / `ink.400` (B) | `bell` | 탭바, 알림함 빈 상태 |
-| `settings` | 설정 | A | 글리프 `⚙` | `ink.400`→`ink.900` | `settings` | 탭바 |
-| `service` | 서비스 | B | View 도형(둥근 사각 칩 윤곽) | `ink.400` | `tag` | 서비스 관리 빈 상태 |
-| `payment` | 결제 | B | View 도형(카드 윤곽+스트라이프) | `ink.400` | `credit-card` | 결제 내역 빈 상태 |
-| `no-data` | 지표 없음 | B | View 도형(막대 3개) | `ink.400` | `bar-chart-3` | 관리자 대시보드 빈 상태 |
-| `rating` | 평점 | A | 글리프 `★`/`☆` (`StarRating`) | 채움 `colors.rating`, 미채움 `ink.400` | `star` | 리뷰 화면 |
-| `broken-link` | 무효 링크 | B | 글리프 `◌` | `ink.400` | `link-2-off` | 리뷰 제출 무효 토큰 |
-| `check` | 체크 | A | 글리프 `✓` | 배경 `ink.900` 위 `surface` | `check` | 체크박스 |
-| `back` | 뒤로가기 | A | 글리프 `‹` | `ink.900` | `chevron-left` | 서브 화면 헤더 |
-| `forward` | 더보기/이동 | A | 글리프 `›` | `ink.400`~`ink.600` | `chevron-right` | 설정 메뉴 행, "모두 보기" |
-| `add` | 추가 | A | 글리프 `+`(라벨 접두사) | 버튼 배경 위 `surface` | `plus` | 추가 버튼 4곳 |
+| `home` | 홈 | A | ✅ 실제 SVG(`house`, `Home` 별칭) | `ink.400`→`ink.900` | `home` | 탭바 |
+| `calendar` | 일정 | A/B | 탭바만 ✅ 실제 SVG(`calendar-days`) — 빈 상태(B)는 그대로 글리프 `▦` | `ink.400`→`ink.900` (A) / `ink.400` (B) | `calendar-days` | 탭바, 캘린더/홈 빈 상태 |
+| `customer` | 고객(1인) | A/B | ✅ 실제 SVG(`user`, `CustomerIcon`) | `ink.400`→`ink.900` (A) / `ink.400` (B) | `user` | 탭바(`☺`에서 교체 완료), 고객 빈 상태 |
+| `team` | 직원/팀 | B | ✅ 실제 SVG(`users`, `TeamIcon` — `filled` prop은 SVG `fill`로 재현) | `ink.400` | `users` | 직원관리/관리자대시보드 빈 상태, 설정 메뉴 "직원 관리" 타일 |
+| `notification` | 알림 | A/B | 탭바만 ✅ 실제 SVG(`bell`) — 빈 상태(B)는 그대로 글리프 `◔` | `ink.400`→`ink.900` (A) / `ink.400` (B) | `bell` | 탭바, 알림함 빈 상태 |
+| `settings` | 설정 | A | ✅ 실제 SVG(`settings`) | `ink.400`→`ink.900` | `settings` | 탭바 |
+| `service` | 서비스 | B | ✅ 실제 SVG(`tag`, `ServiceIcon`) | `ink.400` | `tag` | 서비스 관리 빈 상태, 설정 메뉴 타일 |
+| `payment` | 결제 | B | ✅ 실제 SVG(`credit-card`, `PaymentIcon`) | `ink.400` | `credit-card` | 결제 내역 빈 상태, 설정 메뉴 타일 |
+| `no-data` | 지표 없음 | B | ✅ 실제 SVG(`chart-column`, `BarChart3` 별칭, `NoDataIcon`) | `ink.400` | `bar-chart-3` | 관리자 대시보드 빈 상태 |
+| `rating` | 평점 | A | 설정 메뉴 타일만 ✅ 실제 SVG(`star`) — `StarRating`(리뷰 화면 별점 입력/표시)은 그대로 글리프 `★`/`☆` | 채움 `colors.rating`, 미채움 `ink.400` | `star` | 리뷰 화면, 설정 메뉴 "리뷰 관리" 타일 |
+| `broken-link` | 무효 링크 | B | 글리프 `◌` (미전환) | `ink.400` | `link-2-off` | 리뷰 제출 무효 토큰 |
+| `check` | 체크 | A | 글리프 `✓` (미전환) | 배경 `ink.900` 위 `surface` | `check` | 체크박스 |
+| `back` | 뒤로가기 | A | 글리프 `‹` (미전환) | `ink.900` | `chevron-left` | 서브 화면 헤더 |
+| `forward` | 더보기/이동 | A | 글리프 `›` (미전환) | `ink.400`~`ink.600` | `chevron-right` | 설정 메뉴 행, "모두 보기" |
+| `add` | 추가 | A | 글리프 `+`(라벨 접두사, 미전환) | 버튼 배경 위 `surface` | `plus` | 추가 버튼 4곳 |
 
-**설정 메뉴 행 아이콘 (모드 C, 2026-08-09 신규)** — 배경은 각 행 1-6절 `tileTint.*`, 아이콘 자체는 20px 라인(1.5px stroke, 채우기 없음):
+**설정 메뉴 행 아이콘 (모드 C, 2026-08-09 신규, 2026-08-10 SVG 전환 완료)** — 배경은 각 행 1-6절 `tileTint.*`, 아이콘 자체는 20px 라인(lucide 기본 stroke):
 
 | id | 의미 | 렌더 | 향후 lucide명 |
 |---|---|---|---|
-| `shop-info` | 샵 정보 | View 도형(지붕 삼각형+사각형, 신규) | `home` |
-| `sms` | 문자 자동발송 설정 | View 도형(말풍선, 신규) | `message-circle` |
-| `subscription` | 구독 관리 | View 도형(왕관/다이아, 신규) | `crown` |
-| `dashboard` | 관리자 대시보드 | View 도형(2×2 그리드, 신규) | `layout-grid` |
-| `version` | 버전 정보 | 글리프 `i`(원 안, 신규) | `info` |
-| (재사용) | 리뷰/직원/서비스/결제 관리 | 기존 `rating`/`team`/`service`/`payment` 렌더를 그대로 재사용, 색만 해당 행 `tileTint.*`로 교체 | 기존과 동일 |
+| `shop-info` | 샵 정보 | ✅ 실제 SVG(`house`, `ShopInfoIcon`) | `home` |
+| `sms` | 문자 자동발송 설정 | ✅ 실제 SVG(`message-circle`, `SmsIcon`) | `message-circle` |
+| `subscription` | 구독 관리 | ✅ 실제 SVG(`crown`, `SubscriptionIcon`) | `crown` |
+| `dashboard` | 관리자 대시보드 | ✅ 실제 SVG(`layout-grid`, `SettingsDashboardIcon`) | `layout-grid` |
+| `version` | 버전 정보 | ✅ 실제 SVG(`info`, `VersionIcon`) | `info` |
+| (재사용) | 리뷰/직원/서비스/결제 관리 | 기존 `rating`/`team`/`service`/`payment` 렌더를 그대로 재사용(전부 ✅ 실제 SVG), 색만 해당 행 `tileTint.*`로 교체 | 기존과 동일 |
 
-**알림함 행 이벤트 아이콘 (2026-08-10 신규)** — 원 32px(`tileTint.*`/`statusColors` 계열 배경), 아이콘 16px. 상세: `outbox/design-notif-calendar-home-polish-2026-08-10.md` 1절.
+**알림함 행 이벤트 아이콘 (2026-08-10 신규, 2026-08-10 SVG 전환 완료)** — 원 32px(`tileTint.*`/`statusColors` 계열 배경), 아이콘 16px. 상세: `outbox/design-notif-calendar-home-polish-2026-08-10.md` 1절.
 
 | id | 의미 | 렌더 | 색 | 향후 lucide명 |
 |---|---|---|---|---|
-| `reminder` | 리마인드(3일전/1일전/당일) | View 도형(종, 신규) | `tileTint.violet` on `tileTint.violetBg` | `bell` |
-| `cancelled-event` | 알림함 예약 취소 이벤트 | View 도형(원+대각선, 신규) | `ink.400` on `neutralSurface` (danger 아님, 1-1절 판단) | `ban` |
-| (재사용) | 신규예약/확정/변경 | 기존 글리프 `▦`/`✓`/`⇄` 재사용, 색만 `tileTint.blue`/`success`/`accent` | 색 토큰 재사용 | `calendar-days`/`check`/`repeat` |
+| `reminder` | 리마인드(3일전/1일전/당일) | ✅ 실제 SVG(`bell`, `ReminderBellIcon`) | `tileTint.violet` on `tileTint.violetBg` | `bell` |
+| `cancelled-event` | 알림함 예약 취소 이벤트 | ✅ 실제 SVG(`ban`, `CancelledEventIcon`) | `ink.400` on `neutralSurface` (danger 아님, 1-1절 판단) | `ban` |
+| (재사용) | 신규예약/확정/변경 | 그대로 글리프 `▦`/`✓`/`⇄` 재사용(미전환 — 알림함 이벤트 아이콘 중 이 3개는 애초에 `NotificationInboxScreen`이 텍스트 글리프로 구현했고, 이번 SVG 전환 범위는 View 도형이었던 `reminder`/`cancelled-event` 2개뿐이었음), 색만 `tileTint.blue`/`success`/`accent` | 색 토큰 재사용 | `calendar-days`/`check`/`repeat` |
 
 - 카테고리 아이콘(골프레슨/피부관리/눈썹스튜디오/기타)은 현재 코드에 텍스트 라벨만 있어(이모지 사용 없음) 레지스트리에서 제외 — 실제로 아이콘화하게 되면 `lucide-react-native`에 업종을 직접 표현하는 아이콘이 마땅치 않을 수 있으므로 이 4개만 예외적으로 커스텀 라인 아이콘(SVG) 제작을 권장.
-- `lucide-react-native` 정식 도입은 네이티브 빌드 검증이 가능해지는 시점에 개발 부서가 재검토합니다.
+- `lucide-react-native` 정식 도입: **2026-08-10 완료** — `app/components/icons.tsx`/`BottomTabBar`/`SettingsIconTile`(`app/components/*.tsx`) 참고. 번들 크기(배럴 import 시 991KB→2.9MB 확인, 아이콘별 서브패스 import로 해결)와 TypeScript 콜스택 이슈(`npm run typecheck` 사용) 노트는 `app/components/icons.tsx` 상단 주석 참고.
 
 ---
 
