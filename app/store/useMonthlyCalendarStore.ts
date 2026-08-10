@@ -91,6 +91,11 @@ export const useMonthlyCalendarStore = create<MonthlyCalendarState>((set, get) =
 
       if (error) throw error;
 
+      // goToMonth를 연속으로 여러 번 눌러 여러 요청이 동시에 떠 있을 수 있다. 응답이 늦게 온 요청이
+      // 이미 다른 달로 이동한 최신 상태를 덮어쓰지 않도록, 현재 monthKey와 이 요청이 요청했던
+      // monthKey가 같을 때만 반영한다(openPopup의 popupDateKey 최신성 검사와 동일한 원칙).
+      if (get().monthKey !== monthKey) return;
+
       set({
         status: 'idle',
         errorMessage: null,
@@ -98,6 +103,7 @@ export const useMonthlyCalendarStore = create<MonthlyCalendarState>((set, get) =
         loadedMonthKey: monthKey,
       });
     } catch (err) {
+      if (get().monthKey !== monthKey) return;
       const message = err instanceof Error ? err.message : '월별 예약 요약을 불러오지 못했습니다.';
       set({ status: 'error', errorMessage: message });
     }
