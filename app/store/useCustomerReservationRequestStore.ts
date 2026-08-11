@@ -152,10 +152,14 @@ export const useCustomerReservationRequestStore = create<CustomerReservationRequ
     fetchSlots: async (shopId) => {
       set({ slotsStatus: 'loading', slotsError: null });
 
+      // 날짜 버튼을 빠르게 연달아 탭하면 여러 요청이 동시에 떠 있을 수 있다. 응답이 늦게 온 요청이
+      // 이미 다른 날짜를 선택한 최신 상태를 덮어쓰지 않도록, 이 요청이 요청했던 날짜를 고정해두고
+      // 최신성 검사 후에만 반영한다(useMonthlyCalendarStore.goToMonth와 동일한 원칙).
+      const requestedDate = get().selectedDate;
+
       try {
-        const { selectedDate } = get();
-        const rangeStart = combineDateAndTime(selectedDate, '00:00').toISOString();
-        const rangeEnd = combineDateAndTime(shiftDateKey(selectedDate, 1), '00:00').toISOString();
+        const rangeStart = combineDateAndTime(requestedDate, '00:00').toISOString();
+        const rangeEnd = combineDateAndTime(shiftDateKey(requestedDate, 1), '00:00').toISOString();
 
         const { data, error } = await supabase
           .from('public_reservation_slots')
@@ -166,8 +170,11 @@ export const useCustomerReservationRequestStore = create<CustomerReservationRequ
 
         if (error) throw error;
 
+        if (get().selectedDate !== requestedDate) return;
+
         set({ slotsStatus: 'ready', slots: data ?? [], slotsError: null });
       } catch (err) {
+        if (get().selectedDate !== requestedDate) return;
         const message = err instanceof Error ? err.message : '예약 가능 시간을 불러오지 못했습니다.';
         set({ slotsStatus: 'error', slotsError: message });
       }
