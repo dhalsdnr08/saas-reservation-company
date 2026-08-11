@@ -341,7 +341,13 @@ export default function CustomerReservationRequestScreen({
         ) : null}
 
         {step === 4 && reservationId ? (
-          <PaymentStep reservationId={reservationId} onPaid={goToPaymentSuccessStep} />
+          <PaymentStep
+            reservationId={reservationId}
+            onPaid={goToPaymentSuccessStep}
+            orderName={selectedService?.name}
+            customerName={customerName}
+            customerPhone={customerPhone}
+          />
         ) : null}
 
         {step === 5 ? (

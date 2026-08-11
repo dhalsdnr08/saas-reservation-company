@@ -9,6 +9,14 @@
 // 실제 사용할 PG(토스페이먼츠/아임포트/카카오페이 등)가 정해지면 그 PG의 서명 스킴에 맞춰
 // 이 검증 로직만 교체하면 되고, process_payment_webhook 호출부는 그대로 재사용 가능하도록 분리했다.
 //
+// **TODO(2026-08-11, 포트원 V2 결제창 연동 시 확인)**: 백로그 12-1이 포트원(PortOne) V2로 결정되면서
+// 클라이언트 결제창 호출(app/lib/portone.ts)은 실제 SDK로 교체했지만, 이 파일의 검증 로직은 아직
+// 그대로다. 포트원 V2 웹훅은 X-PG-Signature 한 헤더가 아니라 webhook-id/webhook-timestamp/
+// webhook-signature 3개 헤더를 쓰는 별도 스킴이라(공식 @portone/server-sdk의 Webhook.verify 참고)
+// 아래 verifySignature()는 지금 상태로는 포트원 실제 웹훅을 검증하지 못한다 — 배포 직전에 반드시
+// 포트원 스킴에 맞게 재작성할 것. 이 개발 샌드박스에는 Edge Function 배포 권한이 없어 재작성 자체를
+// 검증할 방법이 없어 이번 사이클 범위 밖으로 남겼다(supabase/README.md 0011_payments.sql 절 참고).
+//
 // 배포/설정(사람이 해야 함, 이 개발 샌드박스에는 서비스 롤 키/Supabase CLI 배포 권한이 없어 미검증):
 //   1. supabase functions deploy pg-webhook
 //   2. supabase secrets set PG_WEBHOOK_SECRET=<PG사가 발급한 웹훅 서명 시크릿>

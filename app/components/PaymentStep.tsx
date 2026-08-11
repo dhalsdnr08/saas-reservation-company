@@ -1,7 +1,7 @@
-import { useEffect } from 'react';
-import { ActivityIndicator, Linking, Pressable, StyleSheet, Text, View } from 'react-native';
+import { useState, useEffect } from 'react';
+import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 import ConsentCheckbox from './ConsentCheckbox';
-import { buildMockCheckoutUrl } from '../lib/mockPg';
+import { requestPortOneCheckout } from '../lib/portone';
 import { usePaymentStore } from '../store/usePaymentStore';
 import { colors, shadow } from '../theme/colors';
 import { spacing, radius } from '../theme/spacing';
@@ -14,13 +14,28 @@ const PAYMENT_CONSENT_TEXT =
 interface PaymentStepProps {
   reservationId: string;
   onPaid: () => void;
+  // 포트원 결제창의 주문명/구매자 정보(둘 다 선택 입력 — 없어도 결제창 자체는 열림)로만 쓰인다.
+  // 결제 금액과 마찬가지로 실제 청구·정산 근거는 여전히 서버(intent.amount)뿐이다.
+  orderName?: string;
+  customerName?: string;
+  customerPhone?: string;
 }
 
 // 고객용 예약 신청 4단계(결제). "클라이언트 단독 처리 금지, 웹훅 서버 검증 필수" 원칙에 따라 이 컴포넌트는
 // 결제 성공을 스스로 판단하지 않는다 — create_payment_intent로 시도를 시작하고, get_payment_status로
 // 서버가 확정한 상태만 폴링해서 반영한다(usePaymentStore). 청구 금액은 항상 서버가 계산한
 // intent.amount(services.price를 create_payment_intent RPC가 직접 조회한 값)만 표시한다.
-export default function PaymentStep({ reservationId, onPaid }: PaymentStepProps) {
+export default function PaymentStep({ reservationId, onPaid, orderName, customerName, customerPhone }: PaymentStepProps) {
+  // 결제창 자체가 실패/취소된 경우의 안내 메시지(서버 상태와 무관 — paymentStatus는 여전히 'pending'
+  // 그대로다). intentErrorMessage/consentErrorMessage와 달리 usePaymentStore에 두지 않는 이유: 이 값은
+  // "결제 시도"라는 화면 로컬 이벤트일 뿐 서버에 확정된 어떤 상태도 아니라서 폴링/재조회로 복구될 필요가
+  // 없고, 다음 결제 시도를 누르면 그냥 지워지면 된다.
+  const [checkoutErrorMessage, setCheckoutErrorMessage] = useState<string | null>(null);
+  // 결제창이 열려 있는 동안(포트원 응답을 기다리는 동안) "결제하기"를 다시 누르면 팝업/iframe이 중복으로
+  // 뜰 수 있어 버튼을 잠근다(SKILL.md "제출 버튼 이중 클릭 방지" 관례, consentStatus==='recording' 잠금과
+  // 동일한 원칙을 결제창 호출 구간까지 확장).
+  const [checkoutInProgress, setCheckoutInProgress] = useState(false);
+
   const {
     intentStatus,
     intent,
@@ -54,7 +69,8 @@ export default function PaymentStep({ reservationId, onPaid }: PaymentStepProps)
   }, [paymentStatus]);
 
   const handlePay = async () => {
-    if (!intent || !agreedToConsent) return;
+    if (!intent || !agreedToConsent || checkoutInProgress) return;
+    setCheckoutErrorMessage(null);
 
     // 동의 시각을 서버(payments.customer_consented_at)에 먼저 기록한 뒤에만 체크아웃을 연다
     // (consent-templates.md 8절 "미동의 시 결제를 진행할 수 없습니다" — 클라이언트 버튼 비활성화뿐 아니라
@@ -62,18 +78,32 @@ export default function PaymentStep({ reservationId, onPaid }: PaymentStepProps)
     const consented = await recordConsent();
     if (!consented) return;
 
-    const url = buildMockCheckoutUrl({
-      pgOrderId: intent.pg_order_id,
-      amount: intent.amount,
-      currency: intent.currency,
-      shopName: intent.shop_name,
-    });
-    // 실제 PG 연동 전(자리표시자 URL)이라 열기 실패는 조용히 무시한다 — 실패해도 아래 폴링으로
-    // 서버 상태가 바뀌면(예: 테스트/시뮬레이션 웹훅) 화면이 그대로 반영된다.
-    Linking.openURL(url).catch(() => {});
+    setCheckoutInProgress(true);
+    try {
+      // intent.pg_order_id를 그대로 포트원 paymentId로 재사용한다(app/lib/portone.ts 주석 참고 — 웹훅이
+      // pg_order_id로 payments 행을 찾으므로 두 값이 항상 같아야 한다). 결제창 응답은 성공/실패 판단에
+      // 쓰지 않는다 — 실패/취소 시에도 아래 폴링은 그대로 계속 돌며, 서버가 확정한 상태만 반영한다.
+      const result = await requestPortOneCheckout({
+        paymentId: intent.pg_order_id,
+        orderName: orderName ?? intent.shop_name,
+        amount: intent.amount,
+        currency: intent.currency,
+        customerName,
+        customerPhone,
+      });
+
+      if (!result.ok) {
+        setCheckoutErrorMessage(result.message);
+      }
+    } finally {
+      setCheckoutInProgress(false);
+    }
   };
 
-  const handleRetry = () => createIntent(reservationId);
+  const handleRetry = () => {
+    setCheckoutErrorMessage(null);
+    createIntent(reservationId);
+  };
 
   if (intentStatus === 'creating' || intentStatus === 'idle') {
     return (
@@ -124,16 +154,22 @@ export default function PaymentStep({ reservationId, onPaid }: PaymentStepProps)
             </Text>
           ) : null}
 
+          {checkoutErrorMessage ? (
+            <Text style={styles.errorText} testID="payment-checkout-error">
+              {checkoutErrorMessage}
+            </Text>
+          ) : null}
+
           <Pressable
             style={[
               styles.primaryButton,
-              (!agreedToConsent || consentStatus === 'recording') && styles.primaryButtonDisabled,
+              (!agreedToConsent || consentStatus === 'recording' || checkoutInProgress) && styles.primaryButtonDisabled,
             ]}
             onPress={handlePay}
-            disabled={!agreedToConsent || consentStatus === 'recording'}
+            disabled={!agreedToConsent || consentStatus === 'recording' || checkoutInProgress}
             testID="payment-pay-button"
           >
-            {consentStatus === 'recording' ? (
+            {consentStatus === 'recording' || checkoutInProgress ? (
               <ActivityIndicator color={colors.surface} />
             ) : (
               <Text style={styles.primaryButtonText}>결제하기</Text>
