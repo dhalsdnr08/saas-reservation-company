@@ -72,10 +72,14 @@ export const useReservationCalendarStore = create<ReservationCalendarState>((set
   fetchReservations: async (shopId) => {
     set({ listStatus: 'loading', listErrorMessage: null });
 
+    // 이 함수를 호출한 시점의 selectedDate를 고정해둔다. "이전날/다음날" 버튼을 빠르게 연타하면
+    // 여러 요청이 동시에 떠 있을 수 있는데, 응답이 늦게 온 요청이 이미 다른 날짜로 이동한 최신
+    // 상태를 덮어쓰지 않도록 아래에서 최신성 검사를 한다(useMonthlyCalendarStore.goToMonth와 동일한 원칙).
+    const requestedDate = get().selectedDate;
+
     try {
-      const { selectedDate } = get();
-      const rangeStart = combineDateAndTime(selectedDate, '00:00').toISOString();
-      const rangeEnd = combineDateAndTime(shiftDateKey(selectedDate, 1), '00:00').toISOString();
+      const rangeStart = combineDateAndTime(requestedDate, '00:00').toISOString();
+      const rangeEnd = combineDateAndTime(shiftDateKey(requestedDate, 1), '00:00').toISOString();
 
       const { data, error } = await supabase
         .from('reservations')
@@ -87,8 +91,11 @@ export const useReservationCalendarStore = create<ReservationCalendarState>((set
 
       if (error) throw error;
 
+      if (get().selectedDate !== requestedDate) return;
+
       set({ listStatus: 'idle', reservations: data ?? [], listErrorMessage: null });
     } catch (err) {
+      if (get().selectedDate !== requestedDate) return;
       const message = err instanceof Error ? err.message : '예약 목록을 불러오지 못했습니다.';
       set({ listStatus: 'error', listErrorMessage: message });
     }
