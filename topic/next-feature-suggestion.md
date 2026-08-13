@@ -9,11 +9,11 @@
 ## 우선순위 2 (사람 개입 필요, 계속 이월): 백로그 14-6 전체 화면 실사용 QA
 Mac 시뮬레이터(또는 실기기)로 화면별 직접 확인이 필요합니다 — 개발 샌드박스는 웹 export + Playwright(헤드리스 Chromium) 검증만 가능해 이 항목을 스스로 완료할 수 없습니다. 완료 후에만 15번 이후 신규 기능 백로그(예외 승인 없는 항목)를 자율적으로 추가/착수할 수 있습니다.
 
-## 우선순위 3 (사람 개입 필요, 계속 이월): Supabase 실 DB 마이그레이션 4건 적용
-0009→0010→0011→0012 순서로 Supabase 대시보드 SQL Editor에서 적용 필요(`supabase/README.md` 참고). 0011은 Edge Function `pg-webhook` 배포·`PG_WEBHOOK_SECRET` 설정·PG 웹훅 URL 등록도 추가로 필요합니다. 이 부채는 08-05 이후 7일째 4건으로 변동 없습니다.
+## 우선순위 3 (정정, 2026-08-12) — ~~Supabase 실 DB 마이그레이션 4건 적용~~ → 마이그레이션은 이미 전부 적용되어 있음, 남은 건 Edge Function 배포뿐
+**2026-08-12 정정**: 이 항목은 08-05부터 "0009→0012 4건 미적용"으로 7일 넘게 이월돼 왔으나, 08-10·08-12 두 차례에 걸쳐 개발 샌드박스에서 실 Supabase 프로젝트에 읽기 전용으로 직접 접속해 확인한 결과 **0001~0012 마이그레이션이 만든 테이블/뷰가 전부 이미 존재하고 정상 동작 중**입니다(`shops`/`reservations`/`sms_notification_settings`/`reviews`/`shop_subscriptions`/`payments` 등 확인, RLS도 anon에는 빈 배열만 반환해 데이터 노출 없이 정상 동작, `process_payment_webhook` RPC도 설계대로 anon에 미노출 확인). 즉 "마이그레이션 미적용"은 더 이상 사실이 아닙니다 — 실제로 남은 유일한 배포 블로커는 `supabase/functions/pg-webhook` **Edge Function 자체가 아직 배포되지 않은 것**(`GET .../functions/v1/pg-webhook` → 404, 코드는 08-11에 포트원 V2 실제 웹훅 스킴으로 재작성 완료·2026-08-12 재검증까지 14/14 테스트 PASS 확인됨)입니다. 사람이 해야 할 일은 좁혀졌습니다: (1) 포트원 콘솔에서 웹훅 시크릿 발급 → `supabase secrets set PG_WEBHOOK_SECRET=...`, (2) `supabase functions deploy pg-webhook`, (3) 포트원 콘솔에 웹훅 URL 등록, (4) 포트원 "웹훅 테스트 발송"으로 최종 확인(체크리스트: `supabase/README.md`). 이 개발 샌드박스에는 서비스 롤 키/Supabase CLI 배포 권한이 없어 위 4단계는 여전히 스스로 완료할 수 없습니다.
 
 ## 우선순위 4 (사람 개입 필요, 계속 이월): PG(결제대행사) 정식 계약 체결
-포트원 V2 SDK 연동은 완료됐으나(2026-08-11) 토스페이먼츠 테스트 채널 단계로, 사업자등록/실계약 전이며 진짜 결제는 발생하지 않습니다. `pg-webhook`의 서명 검증 로직도 포트원 실제 웹훅 스킴(webhook-id/webhook-timestamp/webhook-signature)에 맞춰 재작성 및 배포가 필요해, 지금은 웹훅으로 실 결제를 확정할 방법 자체가 없는 상태입니다. 정식 계약 시점에 통신판매업 신고 대상 여부를 법무가 별도 확인하도록 권고돼 있습니다(`outbox/legal-note-2026-08-05.md` 8절).
+포트원 V2 SDK 연동은 완료됐으나(2026-08-11) 토스페이먼츠 테스트 채널 단계로, 사업자등록/실계약 전이며 진짜 결제는 발생하지 않습니다. `pg-webhook`의 서명 검증 로직은 포트원 실제 웹훅 스킴(webhook-id/webhook-timestamp/webhook-signature)에 맞춰 **재작성 완료**(08-11)됐으나 아직 **배포 자체가 안 되어**(위 우선순위 3 정정 참고) 지금은 웹훅으로 실 결제를 확정할 방법 자체가 없는 상태입니다. 정식 계약 시점에 통신판매업 신고 대상 여부를 법무가 별도 확인하도록 권고돼 있습니다(`outbox/legal-note-2026-08-05.md` 8절).
 
 ## 참고 — 14-6 완료 전까지 개발 부서가 할 수 있는 것
 14-6 게이트 때문에 신규 15번 이후 백로그(예외 승인 없는 항목) 착수는 불가하지만, 이미 배정된 항목 안에서의 리뷰/버그 수정/미검증 항목의 실 DB 재검증(사람이 마이그레이션을 적용한 뒤)은 계속 가능합니다. 오늘 새로 발견·수정된 항목: `useReservationCalendarStore.fetchReservations`(일별 뷰 날짜 전환)와 `useCustomerReservationRequestStore.fetchSlots`(고객용 날짜 선택)가 `useMonthlyCalendarStore.goToMonth`와 같은 클래스의 경쟁 상태 버그를 갖고 있어 빠른 연타 시 오래된 응답이 최신 화면을 덮어쓸 수 있었음 — 동일한 최신성 검사 방어 로직으로 수정 완료(격리 회귀 테스트로 수정 전 FAIL·수정 후 PASS 확인).
