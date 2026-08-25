@@ -2,6 +2,27 @@
 
 `migrations/`의 SQL 파일을 Supabase 프로젝트의 SQL Editor에 순서대로 붙여넣거나, Supabase CLI가 연결되어 있다면 `supabase db push`로 적용하세요.
 
+## ✅ 사람 조치 체크리스트: `pg-webhook` JWT 검증 비활성화 (2026-08-20 최초 발견, 매일 재확인 중 — 조치 시 이 섹션 결과를 아래에 기록하고 `docs/status/dev.md`는 이 섹션을 가리키기만 하면 됩니다)
+
+**증상**: 실제 포트원(PortOne)이 보내는 웹훅 요청(헤더가 `webhook-id`/`webhook-timestamp`/`webhook-signature` 뿐, Supabase `apikey`/`Authorization` 없음)이 `pg-webhook` Edge Function 코드에 도달하기도 전에 게이트웨이 단계에서 `401 UNAUTHORIZED_NO_AUTH_HEADER`로 거부됩니다. `pg-webhook/index.ts`는 애초에 Supabase JWT를 요구하지 않고 저 3개 커스텀 헤더만으로 서명을 검증하도록 작성돼 있으므로(`verifySignature.ts`), 코드 문제가 아니라 **프로젝트 기본값인 Edge Function JWT 검증(`verify_jwt`)이 이 함수에도 켜진 채 배포됐기 때문**입니다.
+
+**필요한 조치 (아래 중 하나)**:
+1. Supabase 대시보드 → Edge Functions → `pg-webhook` → 설정에서 "Enforce JWT Verification" 끄기, 또는
+2. `supabase functions deploy pg-webhook --no-verify-jwt`로 재배포
+
+**조치 후 확인 절차**:
+1. (아직 안 했다면) 포트원 콘솔에서 웹훅 시크릿 발급 → `supabase secrets set PG_WEBHOOK_SECRET=...`, 포트원 콘솔에 웹훅 URL 등록.
+2. 포트원 콘솔의 "웹훅 테스트 발송"으로 실제 200 응답과 `payments`/`reservations` 테이블 반영 확인.
+3. 아래 명령으로 게이트웨이 401이 사라졌는지 직접 재현 확인 가능(개발 샌드박스에서도 실행 가능, service_role 키 불필요):
+   ```bash
+   curl -s -X POST "$EXPO_PUBLIC_SUPABASE_URL/functions/v1/pg-webhook" \
+     -H "webhook-id: test-id-123" -H "webhook-timestamp: $(date +%s)" \
+     -H "webhook-signature: v1,dGVzdHNpZw==" -H "Content-Type: application/json" \
+     -d '{"test":"payload"}' -D - -o /dev/null
+   ```
+   조치 전: `401 UNAUTHORIZED_NO_AUTH_HEADER` (게이트웨이 단계에서 거부, 함수 코드 미도달)
+   조치 후 기대값: 함수 코드까지 도달해 서명 검증 로직이 실행되므로 `401`이 아닌 다른 응답(예: 서명 불일치 에러 등, 정확한 코드는 실제 시크릿/페이로드에 따라 다름)이 나와야 합니다.
+
 ## ✅ 2026-08-10 확인: 개발 샌드박스에서 처음으로 이 프로젝트의 실 env(`EXPO_PUBLIC_SUPABASE_URL`/`ANON_KEY`)가 발견됨 — 0001~0012 전부 적용된 것으로 보임, `pg-webhook` Edge Function만 미배포
 
 지금까지(2026-07-27~08-09) 매일 "개발 샌드박스에 이 프로젝트의 서비스 롤 키/DB 연결 정보가 없어 미검증"으로
