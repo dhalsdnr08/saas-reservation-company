@@ -23,6 +23,35 @@
    조치 전: `401 UNAUTHORIZED_NO_AUTH_HEADER` (게이트웨이 단계에서 거부, 함수 코드 미도달)
    조치 후 기대값: 함수 코드까지 도달해 서명 검증 로직이 실행되므로 `401`이 아닌 다른 응답(예: 서명 불일치 에러 등, 정확한 코드는 실제 시크릿/페이로드에 따라 다름)이 나와야 합니다.
 
+### ✅ 2026-08-25 업데이트: JWT 게이트는 해제됨 → 원인이 `PG_WEBHOOK_SECRET` 미등록으로 이동, V1/V2 스킴 확인
+
+사람(오민욱님)이 "Enforce JWT Verification"을 껐고, 그 다음 증상이 게이트웨이 `401 UNAUTHORIZED_NO_AUTH_HEADER`에서
+함수 코드 내부의 `401 {"error":"INVALID_SIGNATURE"}`로 바뀌었습니다 — 이건 **요청이 이제 함수 코드까지 정상 도달한다는
+뜻**(위 "조치 후 확인 절차" 3번의 기대값과 일치)이라 JWT 조치 자체는 성공한 것으로 보입니다.
+
+원인을 코드로 추적한 결과: `supabase secrets set PG_WEBHOOK_SECRET=...`(위 "조치 후 확인 절차" 1번)가 아직 실행되지
+않아 `Deno.env.get('PG_WEBHOOK_SECRET')`이 `undefined`였습니다. `verifySignature.ts`는 이 경우 내부적으로 정확히
+`MISSING_SECRET`으로 분기하지만(오탐 아님), `index.ts`가 서명 실패 사유를 보안상 응답 본문에 노출하지 않고 항상
+동일한 `401 INVALID_SIGNATURE`로만 응답하도록 설계돼 있어(사유는 Edge Function 서버 로그의 `console.error`에만
+기록) 바깥에서는 원인이 시크릿 미등록인지 진짜 서명 불일치인지 구분되지 않았던 것입니다.
+
+**V1/V2 확인**: 이 함수는 포트원 **V2**(Svix 호환 — `webhook-id`/`webhook-timestamp`/`webhook-signature` 헤더,
+HMAC-SHA256 base64 `v1,<sig>`, `whsec_` 접두 시크릿)만 지원합니다. 포트원 V1(구 아임포트)은 이런 서명 체계가
+아예 없으므로(`{imp_uid, merchant_uid}`만 보내고 별도 조회 API로 검증하는 방식), **반드시 포트원 콘솔의 V2 탭에서
+웹훅 시크릿을 발급하고 V2 웹훅 URL 등록 메뉴에 등록해야** 이 코드와 스킴이 맞습니다.
+
+**이번에 코드로 보강한 것**(로직 버그는 없었음, 진단성 개선):
+1. `index.ts`: `PG_WEBHOOK_SECRET` 미설정 시 콜드스타트(부팅) 시점에 바로 `console.error`로 경고 — 이전엔 요청이
+   와야만 사유가 요청별 로그에 찍혀서, 배포 직후 함수 로그를 봐도 원인이 바로 안 보였음.
+2. `verify.selftest.ts`: 기존엔 `Deno.test()` 블록이 없어 `deno test`로 돌리면 `ok | 0 passed | 0 failed`로 나와
+   "테스트 통과"처럼 보이지만 실제로는 아무 것도 검증 안 하고 있었음(top-level 부수효과만 실행). 14개 케이스를
+   `Deno.test()`로 등록해 `deno test`가 실제 pass/fail을 리포트하도록 고침 — `deno run`/`npx tsx` 실행 결과는
+   기존과 동일(14/14 PASS, 회귀 없음). 세 방식 모두 2026-08-25 재확인 결과는 `docs/status/dev.md` 참고.
+
+**남은 사람 조치**: `supabase secrets set PG_WEBHOOK_SECRET=<포트원 V2 콘솔에서 발급한 whsec_... 값>` 실행 →
+`supabase functions deploy pg-webhook` 재배포 → 포트원 콘솔 "웹훅 테스트 발송"으로 200 확인(이 개발 샌드박스는
+service_role 키/배포 권한이 없어 여기까지 직접 실행 불가, 위 "조치 후 확인 절차" 그대로 유효).
+
 ## ✅ 2026-08-10 확인: 개발 샌드박스에서 처음으로 이 프로젝트의 실 env(`EXPO_PUBLIC_SUPABASE_URL`/`ANON_KEY`)가 발견됨 — 0001~0012 전부 적용된 것으로 보임, `pg-webhook` Edge Function만 미배포
 
 지금까지(2026-07-27~08-09) 매일 "개발 샌드박스에 이 프로젝트의 서비스 롤 키/DB 연결 정보가 없어 미검증"으로
