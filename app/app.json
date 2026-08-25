@@ -20,6 +20,19 @@
     },
     "web": {
       "favicon": "./assets/favicon.png"
-    }
+    },
+    "plugins": [
+      [
+        "expo-font",
+        {
+          "fonts": [
+            "./assets/fonts/pretendard/Pretendard-Regular.ttf",
+            "./assets/fonts/pretendard/Pretendard-Medium.ttf",
+            "./assets/fonts/pretendard/Pretendard-SemiBold.ttf",
+            "./assets/fonts/pretendard/Pretendard-Bold.ttf"
+          ]
+        }
+      ]
+    ]
   }
 }

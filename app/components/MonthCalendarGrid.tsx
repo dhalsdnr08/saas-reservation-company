@@ -2,7 +2,6 @@ import { useMemo } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { DayAggregate } from '../store/useMonthlyCalendarStore';
 import { buildMonthGridDateKeys, monthKeyFromDateKey, todayDateKey } from '../lib/date';
-import { ReservationStatus } from '../types/reservation';
 import { colors } from '../theme/colors';
 import { spacing, radius } from '../theme/spacing';
 import { typography } from '../theme/typography';
@@ -10,30 +9,29 @@ import { typography } from '../theme/typography';
 const WEEKDAY_LABELS = ['월', '화', '수', '목', '금', '토', '일'];
 const CELL_WIDTH_PERCENT = 100 / 7;
 
-const DOT_COLOR: Record<ReservationStatus, string> = {
-  pending: colors.accent,
-  confirmed: colors.success,
-  cancelled: colors.ink400,
-};
-
-const LEGEND_ITEMS: { status: ReservationStatus; label: string }[] = [
-  { status: 'pending', label: '대기' },
-  { status: 'confirmed', label: '확정' },
-  { status: 'cancelled', label: '취소' },
-];
-
 interface MonthCalendarGridProps {
   monthKey: string; // "YYYY-MM"
   aggregatesByDate: Record<string, DayAggregate>;
+  // 2026-08-26 신규 — 인라인으로 펼치는 "선택된 날짜"(모달 팝업 폐지, ReservationCalendarScreen 참고).
+  // null이면 아무 날짜도 선택되지 않은 상태.
+  selectedDateKey: string | null;
   onDayPress: (dateKey: string) => void;
   testID?: string;
 }
 
-// 월별 캘린더 그리드(백로그 15번) — 7열(월~일) × 5~6행, dot 히트맵.
-// dot은 "상태 종류"가 아니라 개별 예약을 나타낸다: 그날 예약을 start_at 오름차순 앞 3건만 dot으로
-// 그리고, 4건째부터는 "+N"만 표기한다(4절). 이전/다음 달 필러 day는 dot을 그리지 않는다 — 그 달
-// 데이터를 애초에 조회하지 않기 때문(7절 성능 설계와 직결, 필러 day 탭도 비활성).
-export default function MonthCalendarGrid({ monthKey, aggregatesByDate, onDayPress, testID }: MonthCalendarGridProps) {
+// 월별 캘린더 그리드(백로그 15번) — 7열(월~일) × 5~6행.
+// 2026-08-26 전면 재작업 — "사장님 화면 (타임라인).dc.html" L-04 반영으로 상태별 dot 히트맵을
+// 버리고 그날 총 건수를 숫자로 직접 보여준다(dot은 개별 예약을, 새 시안은 "며칠에 몇 건"이라는
+// 밀도만 전달하면 충분하다고 판단 — 상태 구분은 아래 인라인 리스트에서 배지로 이미 보여준다).
+// 그에 따라 상태별 legend도 더 이상 의미가 없어 제거했다. 이전/다음 달 필러 day는 여전히 숫자를
+// 그리지 않는다 — 그 달 데이터를 애초에 조회하지 않기 때문(7절 성능 설계와 직결).
+export default function MonthCalendarGrid({
+  monthKey,
+  aggregatesByDate,
+  selectedDateKey,
+  onDayPress,
+  testID,
+}: MonthCalendarGridProps) {
   const gridDateKeys = useMemo(() => buildMonthGridDateKeys(monthKey), [monthKey]);
   const today = todayDateKey();
 
@@ -51,6 +49,7 @@ export default function MonthCalendarGrid({ monthKey, aggregatesByDate, onDayPre
         {gridDateKeys.map((dateKey) => {
           const inMonth = monthKeyFromDateKey(dateKey) === monthKey;
           const isToday = dateKey === today;
+          const isSelected = dateKey === selectedDateKey;
           const aggregate = inMonth ? aggregatesByDate[dateKey] : undefined;
           const dayNumber = Number(dateKey.slice(8, 10));
 
@@ -65,35 +64,22 @@ export default function MonthCalendarGrid({ monthKey, aggregatesByDate, onDayPre
           return (
             <Pressable
               key={dateKey}
-              style={[styles.cell, styles.cellTappable, isToday && styles.cellToday]}
+              style={[
+                styles.cell,
+                styles.cellTappable,
+                isToday && !isSelected && styles.cellToday,
+                isSelected && styles.cellSelected,
+              ]}
               onPress={() => onDayPress(dateKey)}
               testID={`month-grid-day-${dateKey}`}
             >
-              <Text style={styles.dayText}>{dayNumber}</Text>
-              {aggregate ? (
-                <>
-                  <View style={styles.dotsRow}>
-                    {aggregate.dotStatuses.map((status, index) => (
-                      <View key={index} style={[styles.dot, { backgroundColor: DOT_COLOR[status] }]} />
-                    ))}
-                  </View>
-                  {aggregate.overflowCount > 0 ? (
-                    <Text style={styles.overflowText}>+{aggregate.overflowCount}</Text>
-                  ) : null}
-                </>
+              <Text style={[styles.dayText, isSelected && styles.dayTextSelected]}>{dayNumber}</Text>
+              {aggregate && aggregate.totalCount > 0 ? (
+                <Text style={[styles.countText, isSelected && styles.countTextSelected]}>{aggregate.totalCount}건</Text>
               ) : null}
             </Pressable>
           );
         })}
-      </View>
-
-      <View style={styles.legendRow} testID="month-grid-legend">
-        {LEGEND_ITEMS.map((item) => (
-          <View key={item.status} style={styles.legendItem}>
-            <View style={[styles.legendDot, { backgroundColor: DOT_COLOR[item.status] }]} />
-            <Text style={styles.legendText}>{item.label}</Text>
-          </View>
-        ))}
       </View>
     </View>
   );
@@ -119,63 +105,42 @@ const styles = StyleSheet.create({
   },
   cell: {
     width: `${CELL_WIDTH_PERCENT}%`,
-    minHeight: 56,
+    minHeight: 44,
     alignItems: 'center',
     paddingTop: spacing.xs,
     paddingBottom: spacing.sm,
-    gap: 2,
+    gap: 1,
   },
   cellTappable: {
     borderRadius: radius.sm,
   },
   cellToday: {
-    backgroundColor: colors.surface,
     borderWidth: 1.5,
-    borderColor: colors.ink900,
+    borderColor: colors.accent,
+    borderRadius: radius.md,
+  },
+  cellSelected: {
+    backgroundColor: colors.accent,
     borderRadius: radius.md,
   },
   dayText: {
-    fontSize: typography.body.fontSize,
+    fontSize: typography.caption.fontSize + 1,
     color: colors.ink900,
   },
+  dayTextSelected: {
+    fontWeight: '700',
+    color: colors.surface,
+  },
   fillerDayText: {
-    fontSize: typography.body.fontSize,
-    color: colors.ink400,
+    fontSize: typography.caption.fontSize + 1,
+    color: colors.ink300,
   },
-  dotsRow: {
-    flexDirection: 'row',
-    gap: 2,
-  },
-  dot: {
-    width: 5,
-    height: 5,
-    borderRadius: 2.5,
-  },
-  overflowText: {
+  countText: {
     fontSize: typography.micro.fontSize,
-    color: colors.ink400,
+    fontWeight: '700',
+    color: colors.accent,
   },
-  legendRow: {
-    flexDirection: 'row',
-    justifyContent: 'center',
-    gap: spacing.lg,
-    marginTop: spacing.md,
-    paddingTop: spacing.md,
-    borderTopWidth: 1,
-    borderTopColor: colors.border,
-  },
-  legendItem: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.xs,
-  },
-  legendDot: {
-    width: 6,
-    height: 6,
-    borderRadius: 3,
-  },
-  legendText: {
-    fontSize: typography.caption.fontSize,
-    color: colors.ink600,
+  countTextSelected: {
+    color: colors.surface,
   },
 });

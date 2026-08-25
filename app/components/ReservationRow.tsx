@@ -32,6 +32,10 @@ interface ReservationRowProps {
   // 아예 없어) 정보값이 없으므로 false로 넘긴다(outbox/design-calendar-daily-views-2026-08-09.md
   // 3-3절). 2명/3명 이상 컬럼 그리드 호출부는 기본값(true)이라 영향 없음.
   showStaffLine?: boolean;
+  // 2026-08-26 신규 — 홈 화면 타임라인처럼 "훑어보기 전용"으로 쓸 때 확정/취소 액션 버튼을 숨긴다
+  // (탭하면 캘린더로 이동해서 액션하도록 유도, 홈에서 바로 상태를 바꾸지 않음). 기본값 false라
+  // 기존 호출부(캘린더)는 영향 없음.
+  readOnly?: boolean;
   testID?: string;
 }
 
@@ -43,6 +47,7 @@ export default function ReservationRow({
   onConfirm,
   onCancel,
   showStaffLine = true,
+  readOnly = false,
   testID,
 }: ReservationRowProps) {
   const canConfirm = reservation.status === 'pending';
@@ -97,6 +102,7 @@ export default function ReservationRow({
       </Text>
       {reservation.memo ? <Text style={styles.rowMemo}>{reservation.memo}</Text> : null}
 
+      {readOnly ? null : (
       <View style={styles.rowActions}>
         {canConfirm ? (
           <Pressable
@@ -123,6 +129,7 @@ export default function ReservationRow({
           </Pressable>
         ) : null}
       </View>
+      )}
     </View>
   );
 }

@@ -32,7 +32,8 @@ export const NOTIFICATION_EVENT_TONE: Record<NotificationEventType, 'pending' | 
 export const NOTIFICATION_EVENT_ICON_TONE: Record<NotificationEventType, { bg: string; color: string }> = {
   reservation_created: { bg: tileTint.blueBg, color: tileTint.blue },
   reservation_confirmed: { bg: colors.successTint, color: colors.success },
-  reservation_changed: { bg: colors.accentTint, color: colors.accent },
+  // 2026-08-26 — accent가 더 이상 "주목" 의미를 겸하지 않아 warning으로 교체(theme/colors.ts 참고).
+  reservation_changed: { bg: colors.warningTint, color: colors.warning },
   reservation_cancelled: { bg: colors.neutralSurface, color: colors.ink400 },
   reminder_3d: { bg: tileTint.violetBg, color: tileTint.violet },
   reminder_1d: { bg: tileTint.violetBg, color: tileTint.violet },

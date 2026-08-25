@@ -1,9 +1,9 @@
-import { StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import ReservationRow from './ReservationRow';
 import { formatDurationLabel, formatTime } from '../lib/date';
 import { Reservation } from '../types/reservation';
 import { Staff } from '../types/staff';
-import { colors } from '../theme/colors';
+import { colors, statusColors } from '../theme/colors';
 import { spacing } from '../theme/spacing';
 import { typography } from '../theme/typography';
 
@@ -14,11 +14,16 @@ interface TimelineReservationListProps {
   staffOptions: Staff[];
   allStaffNameById: Record<string, string>;
   actionPendingId: string | null;
-  onConfirm: (reservationId: string) => void;
-  onCancel: (reservationId: string) => void;
+  // readOnly=true일 때는 호출하지 않으므로 선택.
+  onConfirm?: (reservationId: string) => void;
+  onCancel?: (reservationId: string) => void;
   // 요약 줄의 "오늘"/"이 날짜" 표기 분기용(선택된 날짜가 실제 오늘이 아닐 수 있음 —
   // outbox/design-emptystate-upgrade-2026-08-09.md 5절이 지적한 것과 동일한 문제를 요약 줄에도 적용).
   isToday?: boolean;
+  // 2026-08-26 신규 — 홈 화면 "오늘 타임라인"처럼 훑어보기 전용으로 쓸 때 true. 확정/취소 버튼을
+  // 숨기고(ReservationRow readOnly) 카드 전체를 onRowPress로 감싸 탭하면 캘린더로 이동하게 한다.
+  readOnly?: boolean;
+  onRowPress?: (reservationId: string) => void;
   testID?: string;
 }
 
@@ -37,6 +42,8 @@ export default function TimelineReservationList({
   onConfirm,
   onCancel,
   isToday = true,
+  readOnly = false,
+  onRowPress,
   testID,
 }: TimelineReservationListProps) {
   const dayWord = isToday ? '오늘' : '이 날짜';
@@ -59,19 +66,37 @@ export default function TimelineReservationList({
         return (
           <View key={reservation.id} style={styles.itemRow}>
             <View style={styles.railColumn}>
-              <View style={styles.railDot} />
+              {/* 2026-08-26 — 새 시안(L-02)은 레일 점 색이 예약 상태를 따라간다(확정=mint,
+                  대기=warning, 취소=중립). "다음 예약만 강조·나머지는 빈 링" 같은 더 정교한 시안의
+                  세부(L-01c 홈 타임라인)까진 반영하지 않은 단순화 버전이다. */}
+              <View style={[styles.railDot, { backgroundColor: statusColors[reservation.status].text }]} />
               {!isLast ? <View style={styles.railLine} /> : null}
             </View>
             <View style={styles.cardColumn}>
-              <ReservationRow
-                reservation={reservation}
-                staffOptions={staffOptions}
-                allStaffNameById={allStaffNameById}
-                showStaffLine={false}
-                isPending={actionPendingId === reservation.id}
-                onConfirm={() => onConfirm(reservation.id)}
-                onCancel={() => onCancel(reservation.id)}
-              />
+              {readOnly ? (
+                <Pressable onPress={() => onRowPress?.(reservation.id)} testID={`timeline-row-press-${reservation.id}`}>
+                  <ReservationRow
+                    reservation={reservation}
+                    staffOptions={staffOptions}
+                    allStaffNameById={allStaffNameById}
+                    showStaffLine={false}
+                    readOnly
+                    isPending={false}
+                    onConfirm={() => {}}
+                    onCancel={() => {}}
+                  />
+                </Pressable>
+              ) : (
+                <ReservationRow
+                  reservation={reservation}
+                  staffOptions={staffOptions}
+                  allStaffNameById={allStaffNameById}
+                  showStaffLine={false}
+                  isPending={actionPendingId === reservation.id}
+                  onConfirm={() => onConfirm?.(reservation.id)}
+                  onCancel={() => onCancel?.(reservation.id)}
+                />
+              )}
               {!isLast && gapMinutes > 0 ? (
                 <Text style={styles.gapCaption}>{formatDurationLabel(gapMinutes)} 공백</Text>
               ) : null}
@@ -102,7 +127,7 @@ const styles = StyleSheet.create({
     width: 8,
     height: 8,
     borderRadius: 4,
-    backgroundColor: colors.ink900,
+    // backgroundColor는 항상 인라인으로 상태색을 준다(아래 렌더 참고) — 기본값 없음.
     marginTop: spacing.md,
   },
   railLine: {

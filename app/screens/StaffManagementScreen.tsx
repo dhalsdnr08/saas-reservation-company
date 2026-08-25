@@ -304,7 +304,8 @@ const styles = StyleSheet.create({
   },
   proxyNotice: {
     fontSize: typography.micro.fontSize,
-    color: colors.accent,
+    // 2026-08-26 — accent가 더 이상 "주목" 의미를 겸하지 않아 warning으로 교체(theme/colors.ts 참고).
+    color: colors.warning,
     marginBottom: spacing.sm,
   },
   label: {

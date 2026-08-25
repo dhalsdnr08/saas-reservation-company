@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, Linking, Pressable, StyleSheet, Text, View } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
+import { useFonts } from 'expo-font';
 import BottomTabBar, { MainTab } from './components/BottomTabBar';
 import { todayDateKey } from './lib/date';
 import { extractReviewTokenFromUrl, extractShopIdFromUrl, extractStaffInviteCodeFromUrl } from './lib/route';
@@ -26,12 +27,24 @@ import { useNotificationInboxStore } from './store/useNotificationInboxStore';
 import { useReservationCalendarStore } from './store/useReservationCalendarStore';
 import { useServiceCatalogStore } from './store/useServiceCatalogStore';
 import { useStaffManagementStore } from './store/useStaffManagementStore';
+import { colors } from './theme/colors';
 
 export default function App() {
   const { status, shop, role, staffId, errorMessage, loadCurrentShop, setShop } = useCurrentShopStore();
   const { startPolling, stopPolling, unreadCount } = useNotificationInboxStore();
   const [mainTab, setMainTab] = useState<MainTab>('home');
   const [settingsSubView, setSettingsSubView] = useState<SettingsSubView | 'menu'>('menu');
+
+  // 2026-08-26 — 민트 팔레트 교체와 함께 Pretendard를 네이티브 폰트로 로드한다(docs/design-system.md
+  // 2절, 0절). 굵기별로 family 이름이 다른 정적 폰트라 app/theme/typography.ts의 fontFamily 키와
+  // 반드시 일치해야 한다. 로드 완료 전까지는 아래 최초 로딩 가드에서 시스템 폰트로 잠깐도 보여주지
+  // 않고 스피너만 띄운다(폰트 교체로 인한 레이아웃 튐 방지).
+  const [fontsLoaded] = useFonts({
+    'Pretendard-Regular': require('./assets/fonts/pretendard/Pretendard-Regular.ttf'),
+    'Pretendard-Medium': require('./assets/fonts/pretendard/Pretendard-Medium.ttf'),
+    'Pretendard-SemiBold': require('./assets/fonts/pretendard/Pretendard-SemiBold.ttf'),
+    'Pretendard-Bold': require('./assets/fonts/pretendard/Pretendard-Bold.ttf'),
+  });
 
   // 알림 큐 소비(폴링)는 어떤 탭을 보고 있는지와 무관하게 샵이 확정되는 즉시 시작해서,
   // 오너/직원이 어느 탭에 있든 백그라운드에서 계속 큐를 소비한다(동기 발송 없이).
@@ -74,8 +87,11 @@ export default function App() {
     if (tab === 'settings') setSettingsSubView('menu');
   };
 
-  const goToCalendarToday = () => {
-    useReservationCalendarStore.getState().setSelectedDate(todayDateKey());
+  // 2026-08-26 — 홈 화면 요일 스트립/타임라인 행 탭에서 캘린더 해당 날짜로 이동한다(오늘 포함,
+  // goToCalendarDate(todayDateKey())로 호출). 이전엔 "오늘로 이동" 전용 goToCalendarToday가
+  // 별도로 있었으나 이 함수로 완전히 대체돼 제거했다.
+  const goToCalendarDate = (dateKey: string) => {
+    useReservationCalendarStore.getState().setSelectedDate(dateKey);
     setMainTab('calendar');
   };
 
@@ -111,7 +127,7 @@ export default function App() {
     setMainTab('settings');
   };
 
-  if (customerShopId === undefined || staffInviteCode === undefined || reviewToken === undefined) {
+  if (!fontsLoaded || customerShopId === undefined || staffInviteCode === undefined || reviewToken === undefined) {
     return (
       <View style={styles.centered} testID="app-loading">
         <ActivityIndicator />
@@ -193,7 +209,7 @@ export default function App() {
         <HomeDashboardScreen
           shop={shop}
           role={currentRole}
-          onGoToCalendar={goToCalendarToday}
+          onGoToCalendarDate={goToCalendarDate}
           onGoToCalendarNewReservation={goToCalendarNewReservation}
           onGoToServices={goToServices}
           onInviteStaff={goToInviteStaff}
@@ -266,13 +282,16 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   errorText: {
-    color: '#d32f2f',
+    // 2026-08-26 — docs/design-system.md 1-1절 원칙대로 시스템 실패는 danger 토큰을 쓴다
+    // (이전에는 토큰화 이전 잔재로 #d32f2f 하드코딩이 남아 있었음).
+    color: colors.danger,
     fontSize: 14,
     textAlign: 'center',
   },
   retryButton: {
     borderWidth: 1,
-    borderColor: '#1a1a1a',
+    // 2026-08-26 — 이전 #1a1a1a 하드코딩을 ink900 토큰으로 정리.
+    borderColor: colors.ink900,
     borderRadius: 8,
     paddingHorizontal: 16,
     paddingVertical: 10,

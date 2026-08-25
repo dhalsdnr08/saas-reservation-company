@@ -1,21 +1,14 @@
 import { create } from 'zustand';
 import { currentWeekRangeKeys, toDateKey, todayDateKey } from '../lib/date';
 import { supabase } from '../lib/supabase';
-import { ReservationStatus } from '../types/reservation';
+import { Reservation, ReservationStatus } from '../types/reservation';
 import { Staff } from '../types/staff';
 
 type LoadStatus = 'idle' | 'loading' | 'error';
 
-interface RawReservationRow {
-  id: string;
-  customer_name: string;
-  customer_phone: string | null;
-  service_name: string;
-  start_at: string;
-  end_at: string;
-  status: ReservationStatus;
-  staff_id: string | null;
-}
+// 2026-08-26 — 홈 화면 "오늘 타임라인"(TimelineReservationList 재사용)이 memo 등 전체 컬럼을
+// 요구해 select를 '*'로 넓혔다(예전엔 다음 예약 3건 요약에 필요한 컬럼만 좁게 조회했음).
+type RawReservationRow = Reservation;
 
 // 홈 화면 "다음 예약" 행 1건 (백로그 14-5, outbox/design-home-density-2026-08-08.md 2절).
 export interface UpcomingReservation {
@@ -41,8 +34,11 @@ export interface HomeDashboardSummary {
   todayWeekdayIndex: number;
   newCustomersThisWeek: number;
   pendingCount: number;
-  // 오늘 남은 예약(취소 제외, 시작 시각 오름차순) 중 상위 3건.
+  // 오늘 남은 예약(취소 제외, 시작 시각 오름차순) 중 상위 3건. "다음 예약 N분 후" 배너에서 씀.
   upcomingReservations: UpcomingReservation[];
+  // 2026-08-26 신규 — 홈 화면 세로 타임라인(L-01c)용. 지난 것/앞으로 것 구분 없이 오늘 전체를
+  // 시작 시각 오름차순으로 담는다(TimelineReservationList가 그대로 받는 Reservation[] 형태).
+  todayReservations: Reservation[];
 }
 
 const EMPTY_SUMMARY: HomeDashboardSummary = {
@@ -56,6 +52,7 @@ const EMPTY_SUMMARY: HomeDashboardSummary = {
   newCustomersThisWeek: 0,
   pendingCount: 0,
   upcomingReservations: [],
+  todayReservations: [],
 };
 
 const UPCOMING_RESERVATIONS_LIMIT = 3;
@@ -76,6 +73,7 @@ function buildSummary(rows: RawReservationRow[]): HomeDashboardSummary {
   // 고객별 첫 방문일(가장 이른 예약)을 찾아 "이번 주 신규 고객"을 판정한다.
   const firstVisitByKey = new Map<string, string>();
   const upcomingCandidates: RawReservationRow[] = [];
+  const todayRows: RawReservationRow[] = [];
 
   for (const row of rows) {
     const startDate = new Date(row.start_at);
@@ -86,6 +84,8 @@ function buildSummary(rows: RawReservationRow[]): HomeDashboardSummary {
       if (row.status === 'pending') todayPending += 1;
       else if (row.status === 'confirmed') todayConfirmed += 1;
       else if (row.status === 'cancelled') todayCancelled += 1;
+
+      todayRows.push(row);
 
       if (row.status !== 'cancelled' && startDate >= now) {
         upcomingCandidates.push(row);
@@ -129,6 +129,8 @@ function buildSummary(rows: RawReservationRow[]): HomeDashboardSummary {
   const [ty, tm, td] = today.split('-').map(Number);
   const todayWeekdayIndex = (new Date(ty, tm - 1, td).getDay() + 6) % 7;
 
+  todayRows.sort((a, b) => a.start_at.localeCompare(b.start_at));
+
   return {
     todayTotal,
     todayPending,
@@ -140,6 +142,7 @@ function buildSummary(rows: RawReservationRow[]): HomeDashboardSummary {
     newCustomersThisWeek,
     pendingCount,
     upcomingReservations,
+    todayReservations: todayRows,
   };
 }
 
@@ -166,10 +169,7 @@ export const useHomeDashboardStore = create<HomeDashboardState>((set) => ({
     set({ status: 'loading', errorMessage: null });
 
     try {
-      const { data, error } = await supabase
-        .from('reservations')
-        .select('id,customer_name,customer_phone,service_name,start_at,end_at,status,staff_id')
-        .eq('shop_id', shopId);
+      const { data, error } = await supabase.from('reservations').select('*').eq('shop_id', shopId);
 
       if (error) throw error;
 

@@ -9,25 +9,51 @@
 
 ---
 
+## 0. 2026-08-26 전면 교체 (민트 팔레트)
+
+Claude Design 프로젝트 "다중 업종 예약 상세 화면"의 "사장님 화면 (타임라인).dc.html" 시안을 앱 전체
+디자인 시스템으로 채택했다. 아래 1~3절의 컬러·타이포·스페이싱 토큰을 전면 교체했고(이전 웜 코럴
+팔레트는 폐기), 5-1절 하단 탭바를 상단 인디케이터 → 밑줄 인디케이터 구조로 바꿨다. 이 절 이후의
+내용은 모두 새 값 기준이며, 표에는 참고용으로 이전 값을 함께 남긴다.
+
+핵심 변경:
+- 브랜드 accent가 웜 코럴(`#FF8A3D`)에서 민트그린(`#0F9B7E`)으로 바뀌고, "확정" 상태색(`success`)과
+  같은 값을 공유한다(더 이상 별도 그린 계열이 아님).
+- accent가 겸하던 "대기/주목" 의미는 신규 `warning`(`#C97A1A`) 토큰으로 분리했다. 기존 코드에서
+  대기·초대중·체험기간 등에 `colors.accent`를 직접 참조하던 곳은 이제 색이 틀려지므로(민트로 바뀜)
+  화면별 리팩토링 때 `colors.warning`으로 바꿔야 한다.
+- Pretendard 폰트를 `expo-font`로 네이티브 로드한다(`app/assets/fonts/pretendard/`, `App.tsx`).
+  타이포 스케일도 실측값에 맞춰 조정했다(2절).
+- 폰트/컬러 교체는 `app/theme/` 토큰을 참조하는 화면·컴포넌트에는 자동 반영되지만, 화면 로컬에서
+  `colors.accent`를 "대기" 의미로 하드코딩 참조한 곳(예: 구독 화면의 체험 상태, 월별 캘린더 그리드의
+  대기 점 색)은 자동으로 맞게 바뀌지 않는다 — 화면 재작업 시 개별 확인 필요.
+
+---
+
 ## 1. 컬러
 
 ### 1-1. 베이스
 
 | 토큰 | 값 | 용도 |
 |---|---|---|
-| `color.bg` | `#F1EEE6`(2026-08-06 조정, 이전 `#FBF9F6` — 1-5절 참고) | 전체 화면 배경 (순백 대신 따뜻한 오프화이트) |
+| `color.bg` | `#F2F4F6`(2026-08-26, 이전 `#F1EEE6`) | 전체 화면 배경 |
 | `color.surface` | `#FFFFFF` | 카드, 입력창, 바텀시트 배경 |
-| `color.border` | `#E4E1DA` | 기본 테두리 |
-| `color.ink.900` | `#1B1F3B` | 타이틀, 본문 강조, Primary 버튼 배경 — 잉크 네이비 |
-| `color.ink.600` | `#4A4E68` | 보조 텍스트 |
-| `color.ink.400` | `#8A8D9E` | placeholder, 비활성 텍스트, 중립 상태(취소 등) |
-| `color.accent` | `#FF8A3D` | CTA 포인트, 선택 상태, 대기 상태 — 웜 코럴 |
-| `color.accent.tint` | `#FFF3E9` | 선택된 카드/칩 배경, 대기 상태 배지 배경 |
-| `color.success` | `#3E8E5C` | 성공, 확정 상태 |
-| `color.success.tint` | `#EAF6EE` | 성공 화면/확정 배지 배경 |
-| `color.danger` | `#D64545` | **시스템 에러 전용** (네트워크 실패, 조회 실패 등) |
-| `color.danger.tint` | `#FDECEC` | 에러 토스트/배너 배경 |
-| `color.neutralSurface` | `#F1F0EC` | 취소 등 "일상적 상태 변화" 배지 배경 |
+| `color.border` | `#E5E8EB`(이전 `#E4E1DA`) | 기본 테두리 |
+| `color.ink.900` | `#191F28`(이전 `#1B1F3B`) | 타이틀, 본문 강조, Primary 버튼 배경 |
+| `color.ink.600` | `#4E5968`(이전 `#4A4E68`) | 보조 텍스트 |
+| `color.ink.400` | `#8B95A1`(이전 `#8A8D9E`) | placeholder, 비활성 텍스트, 중립 상태(취소 등) |
+| `color.ink.300` | `#B0B8C1`(2026-08-26 신규) | ink.400보다 한 단계 옅은 톤 — 비활성 점, 리스트 chevron(›), 빈 시간 캡션 |
+| `color.accent` | `#0F9B7E`(2026-08-26, 이전 `#FF8A3D`) | 브랜드 CTA, 선택 상태, **확정 상태**(민트그린) — 더 이상 "대기" 의미는 겸하지 않음(아래 warning 참고) |
+| `color.accent.tint` | `#E6F5F1`(이전 `#FFF3E9`) | 선택된 카드/칩 배경, 확정 상태 배지 배경 |
+| `color.success` | `#0F9B7E`(2026-08-26, 이전 `#3E8E5C`) | 성공, 확정 상태 — `accent`와 동일값(새 시안은 둘을 구분하지 않음) |
+| `color.success.tint` | `#E6F5F1`(이전 `#EAF6EE`) | 성공 화면/확정 배지 배경 |
+| `color.warning` | `#C97A1A`(2026-08-26 신규) | 대기 상태, 초대중, 체험 기간 — 기존에 `accent`가 겸하던 "대기/주목" 의미를 분리 |
+| `color.warning.tint` | `#FFF4E5`(2026-08-26 신규) | 대기/초대중/체험 배지 배경 |
+| `color.danger` | `#F04452`(2026-08-26, 이전 `#D64545`) | **시스템 에러 + 결제 실패 전용** |
+| `color.danger.tint` | `#FFEBEE`(이전 `#FDECEC`) | 에러 토스트/배너 배경 |
+| `color.neutralSurface` | `#F2F4F6`(2026-08-26, 이전 `#F1F0EC`) | 취소 등 "일상적 상태 변화" 배지 배경 — 2026-08-26부터 `color.bg`와 동일값(새 시안은 배경과 구분하지 않고 카드 대비를 surface+그림자로만 낸다, 1-5절 참고) |
+
+**신규 — 고객 아바타 팔레트(`color.customer[0~4]`, 2026-08-26)**: `#E7EEF6`/`#4C6B8A` · `#EAF0E7`/`#5C7A52` · `#F0EAE4`/`#8A7360` · `#E9EDF1`/`#55636F` · `#F3E9EC`/`#9C6B78` (각 배경/텍스트 쌍). 기존에는 고객 아바타가 `ink.400` 고정 단색이었으나("직원 팔레트와 섞이면 안 된다"는 기존 원칙, `CustomerAvatar.tsx` 주석 참고) 새 시안은 고객마다 다른 파스텔 톤을 쓴다. 토큰만 먼저 정의해두었고 `CustomerAvatar.tsx`의 색 선택 로직 반영은 화면 재작업(홈/캘린더) 단계에서 처리한다.
 
 **직원 아바타 컬러** (`color.staff[0~4]`, `outbox/design-staff-management-2026-07-30.md` 1절에서 최초 정의, 2026-08-07 `app/theme/colors.ts`에 반영): `#5B7FA6`(더스티 블루) · `#8B6BA6`(뮤트 라벤더) · `#4A9B8F`(틸) · `#9B8B4A`(올리브 골드) · `#B06B8F`(더스티 로즈). 상태색 계열(코럴/그린/빨강)과 겹치지 않는 별도 팔레트이며, `staffOptions` 배열 순서(accepted_at 오름차순)로 인덱싱하고 5명 초과 시 순환 재사용한다(`app/lib/staffColor.ts`). 새 예약 폼의 담당 직원 칩, 예약 카드 담당자 줄, 직원별 컬럼 캘린더(4-8절) 헤더에서 공통으로 재사용한다.
 
@@ -41,10 +67,12 @@
 
 | 상태 | 배지 배경 | 배지 텍스트 | 강조 바/점 |
 |---|---|---|---|
-| 대기(pending) | `accent.tint` | `accent` | `accent` |
+| 대기(pending) | `warning.tint` | `warning` | `warning` |
 | 확정(confirmed) | `success.tint` | `success` | `success` |
 | 취소(cancelled) | `neutralSurface` | `ink.400` | `ink.400` |
 | (참고) 시스템 에러 | `danger.tint` | `danger` | — |
+
+2026-08-26 이전에는 대기(pending)가 `accent.tint`/`accent`를 썼다 — `warning`이 신설되며 분리됐다(0절 참고).
 
 **예외 — `CustomerManagementScreen`의 "재방문" 배지는 `success`를 그대로 쓴다.** `outbox/design-ia-navigation-2026-07-31.md` 3절은 (당시 아직 없던) 고객 리스트 화면을 신규 설계하며 "재방문 여부를 배지 색으로 강조하지 않는다"는 원칙을 제안했지만, 이는 "근거 데이터 없이 임의로 '단골'을 정의하는 성급함"을 경계한 것이었습니다. 실제로는 `CustomerManagementScreen`(백로그 9번)이 이미 그 이전에 구현되어 있었고 `docs/product-spec.md`에 "재방문 = 취소 제외 2회 이상"이라는 명확한 기준이 이미 정의·배포되어 있어, 원칙이 전제한 상황(기준 미정)이 성립하지 않습니다. 따라서 초록 배지(`success`/`success.tint`)를 되돌리지 않고 예외로 유지합니다(`outbox/design-nav-review-2026-08-03.md` 2절 참고). 이 예외는 이 화면 하나에 한정되며, 새로 설계하는 화면에서는 3절의 원래 신중론(근거 없는 상태를 색으로 강조하지 않기)을 기본값으로 유지합니다.
 
@@ -99,18 +127,22 @@
 
 ## 2. 타이포그래피
 
-폰트는 별도 커스텀 폰트 없이 시스템 폰트를 유지하되(Expo 기본), **크기/굵기/자간 스케일을 통일**합니다.
+**2026-08-26부터 Pretendard 폰트를 `expo-font`로 네이티브 로드합니다**(이전에는 커스텀 폰트 없이 시스템 폰트를 썼습니다). 폰트 파일은 `app/assets/fonts/pretendard/`(Regular/Medium/SemiBold/Bold, OFL 라이선스), 로드는 `App.tsx`의 `useFonts` 훅에서 처리합니다. **크기/굵기/자간 스케일**은 통일합니다.
 
-| 토큰 | 크기 | 굵기 | 자간 | 용도 |
-|---|---|---|---|---|
-| `type.display` | 24~26px | 700 | -0.3 | 화면 타이틀 (온보딩 타이틀, 완료 화면 타이틀) |
-| `type.title` | 18~20px | 700 | 0 | 섹션 타이틀, 카드 내 강조 값(예: 예약 시간 프리뷰) |
-| `type.label` | 13~15px | 600 | 0 | 입력 필드 라벨, 서비스명, 버튼 텍스트 |
-| `type.body` | 15px | 400 | 0 | 본문, 입력값 |
-| `type.caption` | 12~13px | 400 | 0 | 서브텍스트, 헬프텍스트, 배지 텍스트 |
-| `type.micro` | 11px | 400 | 0 | 요일 라벨 등 최소 단위 텍스트 |
+| 토큰 | 크기 | 굵기 | 자간 | family | 용도 |
+|---|---|---|---|---|---|
+| `type.display` | 20px(이전 24~26px) | 700 | -0.3 | Pretendard-Bold | 화면 타이틀, 큰 숫자 강조 |
+| `type.title` | 16px(이전 18~20px) | 700 | 0 | Pretendard-Bold | 섹션 타이틀, 빈 상태 타이틀 |
+| `type.label` | 14px | 600 | 0 | Pretendard-SemiBold | 입력 필드 라벨, 서비스명, 카드 내 강조 텍스트 |
+| `type.body` | 14px(이전 15px) | 400 | 0 | Pretendard-Regular | 본문, 입력값, 목록 행 텍스트 |
+| `type.caption` | 12px | 400 | 0 | Pretendard-Regular | 서브텍스트, 헬프텍스트, 배지 텍스트 |
+| `type.micro` | 11px | 400 | 0 | Pretendard-Regular | 요일 라벨 등 최소 단위 텍스트 |
+
+label/caption/micro는 "사장님 화면 (타임라인).dc.html" 시안 실측값이 기존과 동일해 크기는 유지했습니다(가중치/family만 추가). display/title/body는 시안 실측값(20/16/14px)에 맞춰 낮췄습니다.
 
 색은 1절 컬러 토큰과 조합합니다(타이틀=`ink.900`, 서브텍스트=`ink.600`, placeholder=`ink.400`). 기존 화면들이 쓰던 `#333`/`#555`/`#1a1a1a` 회색조는 전부 `ink.*` 토큰으로 교체 대상입니다.
+
+`fontFamily` 스케일에 기본 매핑되지 않은 Medium(500)도 로드는 해두었습니다(`app/theme/typography.ts`의 `fontFamily.medium`) — 필요한 컴포넌트에서 개별적으로 참조할 수 있습니다.
 
 ---
 
@@ -133,10 +165,11 @@
 |---|---|---|
 | `radius.sm` | 4px | 체크박스 |
 | `radius.md` | 10px | 입력창 |
-| `radius.lg` | 14px | 카드, 버튼 |
+| `radius.lg` | 14px | 카드(컴팩트/타임라인), 버튼 |
+| `radius.xl` | 16px(2026-08-26 신규) | 카드(패널형 — 설정/요약류) |
 | `radius.pill` | 20px 이상(또는 height/2) | 배지, 세그먼트 토글, 고스트 버튼 |
 
-현재 화면들은 3px/4px/8px/12px/20px/28px가 파일마다 뒤섞여 있습니다(`app/screens/CustomerReservationRequestScreen.tsx` 기준). 위 4단계로 통일합니다.
+현재 화면들은 3px/4px/8px/12px/20px/28px가 파일마다 뒤섞여 있습니다(`app/screens/CustomerReservationRequestScreen.tsx` 기준). 위 5단계로 통일합니다. `space.*` 기본 스케일(xs~xxl)은 2026-08-26 시안 채택 이후에도 변경 없음 — 시안의 세부 픽셀값(6/10/14 등)은 목업이 토큰 없이 자유값을 쓴 결과로 보고, 구현 시 가장 가까운 토큰에 맞춥니다.
 
 ### 터치 타겟 (SKILL.md 4번 원칙)
 
@@ -258,11 +291,11 @@
 
 ### 5-1. 하단 탭바
 
-- 5개 탭 고정: 홈(`home`) · 캘린더(`calendar-days`) · 고객(`users`) · 알림(`bell`) · 설정(`settings`) — 아이콘은 5절 아이콘 세트(`lucide-react-native`) 기준, 24px.
+- 5개 탭 고정: 홈(`home`) · 캘린더(`calendar-days`) · 고객(`users`) · 알림(`bell`) · 설정(`settings`) — 아이콘은 5절 아이콘 세트(`lucide-react-native`) 기준, 20px.
 - 비활성: 아이콘/라벨 `ink.400`.
-- 활성: 아이콘/라벨 `ink.900` + 탭 아이템 상단에 4px 높이 `accent` 인디케이터 바(radius pill). **활성 탭에 `accent`를 배경/텍스트로 쓰지 않는다** — 4-1절 "진행과 선택/포인트는 다른 색" 원칙과 동일하게, 탭 선택은 상시 상태이지 CTA가 아니므로 `accent`는 인디케이터 바로만 절제해서 쓰고 화면 내부의 실제 액션을 위해 아낀다.
-- 알림 탭은 안읽음 개수 배지(코럴 원형, 9 초과 시 "9+")를 아이콘 우상단에 표시 — 기존 화면 헤더의 안읽음 배지 스타일을 좌표만 옮겨 재사용.
-- 높이 56px(+ 세이프에어리어), `surface` 배경, 상단 `border` 1px, 탭 아이템은 5등분 flex로 각 영역 자체가 44px 이상 터치 타겟.
+- **2026-08-26 변경 — 인디케이터 위치를 상단 바에서 밑줄로 바꿨다**("사장님 화면 (타임라인).dc.html"의 `TabBar (타임라인)` 컴포넌트 기준). 활성: 아이콘/라벨 `accent`(민트) + 라벨 아래 24×3px `accent` 밑줄(radius pill). 이전에는 활성 색이 `ink.900`이고 인디케이터가 탭 아이템 상단 4px 바였다 — 탭 선택 자체를 브랜드색(accent)으로 표시하는 것으로 원칙이 바뀌었다(4-1절의 기존 "진행과 선택은 accent, 화면 내부 액션을 위해 아낀다" 절제 원칙은 더 이상 하단 탭바에는 적용하지 않는다 — accent가 이제 "확정/브랜드" 상시색을 겸하기 때문, 0절 참고).
+- 알림 탭은 안읽음 개수 배지(accent 원형, 9 초과 시 "9+")를 아이콘 우상단에 표시 — 기존 화면 헤더의 안읽음 배지 스타일을 좌표만 옮겨 재사용.
+- 탭 아이템 높이 52px(이전 56px), 상단 패딩 8px 추가, `surface` 배경, 상단 `border` 1px, 탭 아이템은 5등분 flex로 각 영역 자체가 44px 이상 터치 타겟.
 
 ### 5-2. 탭 화면 vs 서브 화면
 
@@ -338,33 +371,48 @@
 
 ## 7. 코드 제안 (Expo StyleSheet 상수)
 
-아래는 위 토큰을 그대로 옮긴 것입니다. 개발 부서가 이 내용을 기준으로 `app/theme/` 아래 실제 파일을 만들면 됩니다 (경로/파일 분리 방식은 팀 컨벤션에 맞게 조정 가능).
+**2026-08-26부터 이 절은 "제안"이 아니라 `app/theme/` 실제 파일의 요약입니다** — 토큰을 바꿀 때는 반드시 이 문서와 `app/theme/colors.ts` / `typography.ts` / `spacing.ts`를 함께 수정하세요. 전체 주석(변경 사유, 이전 값 등)은 실제 파일에 더 자세히 있습니다.
 
 ```ts
-// app/theme/colors.ts
+// app/theme/colors.ts (요약 — 전체 주석은 실제 파일 참고)
 export const colors = {
-  bg: '#F1EEE6', // 2026-08-06 조정 (이전 #FBF9F6) — 1-5절 참고
+  bg: '#F2F4F6',
   surface: '#FFFFFF',
-  border: '#E4E1DA',
-  ink900: '#1B1F3B',
-  ink600: '#4A4E68',
-  ink400: '#8A8D9E',
-  accent: '#FF8A3D',
-  accentTint: '#FFF3E9',
-  success: '#3E8E5C',
-  successTint: '#EAF6EE',
-  danger: '#D64545',
-  dangerTint: '#FDECEC',
-  neutralSurface: '#F1F0EC',
+  border: '#E5E8EB',
+  ink900: '#191F28',
+  ink600: '#4E5968',
+  ink400: '#8B95A1',
+  ink300: '#B0B8C1',
+  accent: '#0F9B7E', // 브랜드 CTA + 확정 상태 (더 이상 "대기"를 겸하지 않음)
+  accentTint: '#E6F5F1',
+  success: '#0F9B7E', // accent와 동일값
+  successTint: '#E6F5F1',
+  warning: '#C97A1A', // 대기 / 초대중 / 체험 기간
+  warningTint: '#FFF4E5',
+  danger: '#F04452',
+  dangerTint: '#FFEBEE',
+  neutralSurface: '#F2F4F6', // bg와 동일값
+  rating: '#C9962E',
+  staff: ['#5B7FA6', '#8B6BA6', '#4A9B8F', '#9B8B4A', '#B06B8F'],
+  customer: [
+    { bg: '#E7EEF6', text: '#4C6B8A' },
+    { bg: '#EAF0E7', text: '#5C7A52' },
+    { bg: '#F0EAE4', text: '#8A7360' },
+    { bg: '#E9EDF1', text: '#55636F' },
+    { bg: '#F3E9EC', text: '#9C6B78' },
+  ],
 } as const;
 
 export const statusColors = {
-  pending: { bg: colors.accentTint, text: colors.accent },
+  pending: { bg: colors.warningTint, text: colors.warning },
   confirmed: { bg: colors.successTint, text: colors.success },
   cancelled: { bg: colors.neutralSurface, text: colors.ink400 },
+  invited: { bg: colors.warningTint, text: colors.warning },
+  active: { bg: colors.successTint, text: colors.success },
+  revoked: { bg: colors.neutralSurface, text: colors.ink400 },
+  changed: { bg: colors.warningTint, text: colors.warning },
 } as const;
 
-// 2026-08-06 신규 — surface(흰색) 카드 전용 그림자. neutralSurface 카드에는 적용하지 않는다(1-5절).
 export const shadow = {
   card: {
     shadowColor: colors.ink900,
@@ -377,19 +425,26 @@ export const shadow = {
 ```
 
 ```ts
-// app/theme/typography.ts
+// app/theme/typography.ts (요약)
 export const typography = {
-  display: { fontSize: 25, fontWeight: '700', letterSpacing: -0.3 },
-  title: { fontSize: 19, fontWeight: '700' },
-  label: { fontSize: 14, fontWeight: '600' },
-  body: { fontSize: 15, fontWeight: '400' },
-  caption: { fontSize: 12, fontWeight: '400' },
-  micro: { fontSize: 11, fontWeight: '400' },
+  display: { fontSize: 20, fontWeight: '700', letterSpacing: -0.3, fontFamily: 'Pretendard-Bold' },
+  title: { fontSize: 16, fontWeight: '700', fontFamily: 'Pretendard-Bold' },
+  label: { fontSize: 14, fontWeight: '600', fontFamily: 'Pretendard-SemiBold' },
+  body: { fontSize: 14, fontWeight: '400', fontFamily: 'Pretendard-Regular' },
+  caption: { fontSize: 12, fontWeight: '400', fontFamily: 'Pretendard-Regular' },
+  micro: { fontSize: 11, fontWeight: '400', fontFamily: 'Pretendard-Regular' },
+} as const;
+
+export const fontFamily = {
+  regular: 'Pretendard-Regular',
+  medium: 'Pretendard-Medium',
+  semiBold: 'Pretendard-SemiBold',
+  bold: 'Pretendard-Bold',
 } as const;
 ```
 
 ```ts
-// app/theme/spacing.ts
+// app/theme/spacing.ts (요약 — xs~xxl은 2026-08-26 이후에도 변경 없음)
 export const spacing = {
   xs: 4,
   sm: 8,
@@ -403,10 +458,11 @@ export const radius = {
   sm: 4,
   md: 10,
   lg: 14,
+  xl: 16, // 2026-08-26 신규 — 패널형 카드
   pill: 20,
 } as const;
 
 export const minTouchTarget = 44;
 ```
 
-이 세 파일은 제안 형태이며, 실제 도입 시 기존 화면(`ShopOnboardingScreen`, `ReservationCalendarScreen`, `CustomerReservationRequestScreen`)의 하드코딩된 색상값을 위 토큰으로 치환하는 리팩토링이 필요합니다(마이그레이션 상세는 `outbox/design-system-2026-07-29.md` 4절 참고).
+기존 화면(`ShopOnboardingScreen`, `ReservationCalendarScreen`, `CustomerReservationRequestScreen`)의 하드코딩된 색상값을 토큰으로 치환하는 리팩토링은 여전히 진행형이며, 마이그레이션 상세는 `outbox/design-system-2026-07-29.md` 4절 참고. 2026-08-26 민트 팔레트 교체로 인한 영향 파일 목록(자동 반영 vs 수동 확인 필요)은 별도로 기록해 관리한다.
