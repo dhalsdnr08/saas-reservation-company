@@ -35,8 +35,47 @@ export default function MonthCalendarGrid({
   const gridDateKeys = useMemo(() => buildMonthGridDateKeys(monthKey), [monthKey]);
   const today = todayDateKey();
 
+  // 2026-09-03 신규 — 그리드 위 월별 통계 헤더. 그리드 셀이 이미 보여주는 "그날 총 건수"를
+  // 달 단위로 합산한 것뿐이라 별도 조회 없이 aggregatesByDate만으로 계산한다(취소 포함 —
+  // 셀 숫자와 동일 기준). 이전/다음 달 필러 day는 애초에 조회 대상이 아니므로 자연히 제외된다.
+  const summary = useMemo(() => {
+    let total = 0;
+    let activeDays = 0;
+    let busiestCount = 0;
+    for (const [dateKey, aggregate] of Object.entries(aggregatesByDate)) {
+      if (monthKeyFromDateKey(dateKey) !== monthKey || aggregate.totalCount <= 0) continue;
+      total += aggregate.totalCount;
+      activeDays += 1;
+      if (aggregate.totalCount > busiestCount) busiestCount = aggregate.totalCount;
+    }
+    return { total, activeDays, busiestCount };
+  }, [aggregatesByDate, monthKey]);
+
   return (
     <View testID={testID}>
+      <View style={styles.summaryBar} testID="month-summary-bar">
+        {summary.total > 0 ? (
+          <>
+            <View style={styles.summaryItem}>
+              <Text style={styles.summaryValue}>{summary.total}</Text>
+              <Text style={styles.summaryLabel}>총 예약</Text>
+            </View>
+            <View style={styles.summaryDivider} />
+            <View style={styles.summaryItem}>
+              <Text style={styles.summaryValue}>{summary.activeDays}</Text>
+              <Text style={styles.summaryLabel}>예약일</Text>
+            </View>
+            <View style={styles.summaryDivider} />
+            <View style={styles.summaryItem}>
+              <Text style={styles.summaryValue}>{summary.busiestCount}</Text>
+              <Text style={styles.summaryLabel}>최다 예약</Text>
+            </View>
+          </>
+        ) : (
+          <Text style={styles.summaryEmpty}>이번 달은 아직 예약이 없어요</Text>
+        )}
+      </View>
+
       <View style={styles.weekdayRow}>
         {WEEKDAY_LABELS.map((label) => (
           <View key={label} style={styles.weekdayCell}>
@@ -86,6 +125,43 @@ export default function MonthCalendarGrid({
 }
 
 const styles = StyleSheet.create({
+  summaryBar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-around',
+    backgroundColor: colors.neutralSurface,
+    borderRadius: radius.lg,
+    paddingVertical: spacing.md,
+    paddingHorizontal: spacing.sm,
+    marginBottom: spacing.md,
+  },
+  summaryItem: {
+    flex: 1,
+    alignItems: 'center',
+    gap: 2,
+  },
+  summaryValue: {
+    fontSize: typography.title.fontSize,
+    fontWeight: typography.title.fontWeight,
+    fontFamily: typography.title.fontFamily,
+    color: colors.ink900,
+  },
+  summaryLabel: {
+    fontSize: typography.micro.fontSize,
+    color: colors.ink400,
+  },
+  summaryDivider: {
+    width: 1,
+    alignSelf: 'stretch',
+    backgroundColor: colors.border,
+    marginVertical: spacing.xs,
+  },
+  summaryEmpty: {
+    flex: 1,
+    textAlign: 'center',
+    fontSize: typography.caption.fontSize,
+    color: colors.ink400,
+  },
   weekdayRow: {
     flexDirection: 'row',
   },
