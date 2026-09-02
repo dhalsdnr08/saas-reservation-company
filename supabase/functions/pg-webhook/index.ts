@@ -31,6 +31,20 @@ const SUPABASE_URL = Deno.env.get('SUPABASE_URL')!;
 const SERVICE_ROLE_KEY = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
 const WEBHOOK_SECRET = Deno.env.get('PG_WEBHOOK_SECRET');
 
+// 콜드스타트 시점에 바로 경고를 남긴다 — 이전엔 요청이 실제로 들어와야만
+// verifySignature.ts의 MISSING_SECRET 사유가 요청별 로그에 찍혔는데, 그 로그를 보지 않으면
+// 클라이언트(포트원)에는 어차피 항상 동일한 401 INVALID_SIGNATURE만 보여(아래 verifyResult.ok
+// 분기 주석 참고, 사유를 응답 본문에 노출하지 않는 건 의도된 보안 설계) 원인이 시크릿 미등록인지
+// 진짜 서명 불일치인지 밖에서 구분이 안 됐다. 배포 직후 함수 로그를 한 번만 봐도 바로 원인이
+// 드러나도록 부팅 시점에 한 번 명시적으로 경고한다(2026-08-25, dhalsdnr08님 요청으로 확인 중
+// 발견 — 401 원인 진단 과정 정리는 docs/status/dev.md 2026-08-25 기록 참고).
+if (!WEBHOOK_SECRET) {
+  console.error(
+    '[pg-webhook] PG_WEBHOOK_SECRET이 설정되지 않았습니다 — 모든 웹훅이 401(INVALID_SIGNATURE)로 거부됩니다. ' +
+      '`supabase secrets set PG_WEBHOOK_SECRET=<포트원 콘솔 V2 탭에서 발급받은 whsec_... 값>`으로 등록하세요.'
+  );
+}
+
 Deno.serve(async (req) => {
   if (req.method !== 'POST') {
     return new Response('Method Not Allowed', { status: 405 });
