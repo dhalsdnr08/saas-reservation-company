@@ -1,7 +1,26 @@
 ---
 name: mobile-ui-design
-description: Expo 앱 화면 UI/UX를 개성 있게 설계한다 (템플릿 느낌 지양)
+description: Expo 앱 화면 UI/UX를 개성 있게 설계한다 (템플릿 느낌 지양, 현행 디자인 시스템 준수)
 ---
+
+# 현행 디자인 시스템 — 설계 전 반드시 `docs/design-system.md`부터 읽는다
+
+새 화면(요청 처리든 선제 설계든)을 그리기 전에 **항상 `docs/design-system.md`를 연다.**
+그 문서가 단일 원본이다. 아래는 자주 틀리는 핵심만 발췌한 것이며, 2026-08-26 "민트 팔레트
+전면 교체"(design-system.md 0절)가 반영돼 있다:
+
+- **브랜드 accent = 민트그린 `#0F9B7E`** (`color.accent` = `color.success` 동일값).
+  옛 웜 코럴/주황 `#FF8A3D` 팔레트는 **폐기됐다** — 새 시안에 주황을 쓰지 않는다.
+  "대기/초대중/체험기간" 상태는 accent가 아니라 별도 `warning` 톤(`#C97A1A`)을 쓴다.
+- **타이포그래피 = Pretendard** (Regular/Medium/SemiBold/Bold, `expo-font` 네이티브 로드).
+  스케일: display 20 / title 16 / label 14 / body 14 / caption 12 / micro 11.
+- **하단 탭바 = 밑줄(underline) 인디케이터 구조** (상단 인디케이터 아님, 5-1절).
+- **사장님 화면 = 타임라인 구조**: 홈 히어로(요일 스트립 + 다음예약 배너 + 타임라인),
+  일별 뷰는 좌측 시간축 라벨이 있는 레일(점 + 세로선)이며 "다음 예약" 점만 상태색으로 채운다.
+  캘린더 월별 뷰는 그리드 위에 통계 헤더(총 예약 / 예약일 / 최다 예약). 상세는 4-8·5절.
+- 신규 컬러/타이포 토큰이 꼭 필요하면 최소한으로만 추가하고 `docs/design-system.md`를 함께 갱신한다.
+
+**옛 주황 테마 기준으로 화면을 설계하면 안 된다.** 헷갈리면 design-system.md 0절을 다시 읽는다.
 
 # 디자인 원칙
 
