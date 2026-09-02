@@ -35,7 +35,11 @@ export default function BottomTabBar({ active, onChange, unreadNotificationCount
     <View style={styles.bar} testID="bottom-tab-bar">
       {TABS.map((tab) => {
         const isActive = tab.key === active;
-        const tabColor = isActive ? colors.ink900 : colors.ink400;
+        // 2026-08-26 — docs/design-system.md 5-1절: 인디케이터를 탭 아이템 상단 바에서 라벨 아래
+        // 밑줄로 바꾸면서, 활성 색도 ink900에서 accent(민트)로 바꿨다. accent가 더 이상 "대기" 의미를
+        // 겸하지 않고 "확정/브랜드 상시색"이 됐기 때문에(theme/colors.ts accent 주석 참고) 탭 선택
+        // 같은 상시 상태에도 절제 없이 쓸 수 있다.
+        const tabColor = isActive ? colors.accent : colors.ink400;
         return (
           <Pressable
             key={tab.key}
@@ -43,7 +47,6 @@ export default function BottomTabBar({ active, onChange, unreadNotificationCount
             onPress={() => onChange(tab.key)}
             testID={`bottom-tab-${tab.key}`}
           >
-            {isActive ? <View style={styles.activeIndicator} /> : null}
             <View style={styles.iconWrap}>
               {tab.Icon === null ? (
                 <CustomerIcon color={tabColor} size={20} />
@@ -57,6 +60,7 @@ export default function BottomTabBar({ active, onChange, unreadNotificationCount
               ) : null}
             </View>
             <Text style={[styles.label, isActive && styles.labelActive]}>{tab.label}</Text>
+            <View style={[styles.underline, isActive && styles.underlineActive]} />
           </Pressable>
         );
       })}
@@ -70,22 +74,15 @@ const styles = StyleSheet.create({
     borderTopWidth: 1,
     borderTopColor: colors.border,
     backgroundColor: colors.surface,
+    paddingTop: spacing.sm,
     paddingBottom: Platform.OS === 'ios' ? spacing.xl : 0,
   },
   item: {
     flex: 1,
-    minHeight: 56,
+    minHeight: 52,
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 2,
-  },
-  activeIndicator: {
-    position: 'absolute',
-    top: 0,
-    width: 28,
-    height: 4,
-    borderRadius: radius.pill,
-    backgroundColor: colors.accent,
+    gap: 5,
   },
   iconWrap: {
     alignItems: 'center',
@@ -93,11 +90,26 @@ const styles = StyleSheet.create({
   },
   label: {
     fontSize: typography.micro.fontSize,
+    fontFamily: typography.micro.fontFamily,
     color: colors.ink400,
   },
   labelActive: {
-    color: colors.ink900,
-    fontWeight: '600',
+    color: colors.accent,
+    fontFamily: typography.label.fontFamily,
+    fontWeight: '700',
+  },
+  // 비활성 상태에도 같은 크기의 투명 밑줄을 그려 활성/비활성 전환 시 레이아웃이 흔들리지 않게 한다.
+  underline: {
+    width: 20,
+    height: 2,
+    borderRadius: radius.sm,
+    backgroundColor: 'transparent',
+  },
+  underlineActive: {
+    width: 24,
+    height: 3,
+    borderRadius: radius.sm,
+    backgroundColor: colors.accent,
   },
   badge: {
     position: 'absolute',
@@ -112,7 +124,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 3,
   },
   badgeText: {
-    fontSize: 9,
+    fontSize: 11,
     fontWeight: '700',
     color: colors.surface,
   },

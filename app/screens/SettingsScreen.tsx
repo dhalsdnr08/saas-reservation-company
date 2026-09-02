@@ -168,12 +168,13 @@ const styles = StyleSheet.create({
     borderRadius: radius.pill,
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.xs,
-    backgroundColor: colors.accentTint,
+    // 2026-08-26 — accent가 더 이상 "주목" 의미를 겸하지 않아 warning으로 교체(theme/colors.ts 참고).
+    backgroundColor: colors.warningTint,
   },
   roleBadgeText: {
     fontSize: typography.caption.fontSize,
     fontWeight: '600',
-    color: colors.accent,
+    color: colors.warning,
   },
   sectionLabelWrap: {
     paddingHorizontal: spacing.xxl - 4,

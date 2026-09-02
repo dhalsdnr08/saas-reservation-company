@@ -18,6 +18,12 @@ export function formatDateKeyLabel(dateKey: string): string {
   return `${y}년 ${m}월 ${d}일 (${WEEKDAY_LABELS[date.getDay()]})`;
 }
 
+// 요일 한 글자 라벨(일/월/화/수/목/금/토) — 요일 스트립(WeekDayStrip)용.
+export function weekdayShortLabel(dateKey: string): string {
+  const [y, m, d] = dateKey.split('-').map(Number);
+  return WEEKDAY_LABELS[new Date(y, m - 1, d).getDay()];
+}
+
 export function shiftDateKey(dateKey: string, days: number): string {
   const [y, m, d] = dateKey.split('-').map(Number);
   const date = new Date(y, m - 1, d);

@@ -15,7 +15,9 @@ interface SubscriptionScreenProps {
 }
 
 const STATUS_TONE: Record<string, { bg: string; text: string }> = {
-  trialing: { bg: colors.accentTint, text: colors.accent },
+  // 2026-08-26 — accent가 더 이상 "대기/주목" 의미를 겸하지 않아(theme/colors.ts accent 주석 참고)
+  // warning으로 교체. 이 화면의 레이아웃/구조는 이번 변경 범위 밖.
+  trialing: { bg: colors.warningTint, text: colors.warning },
   active: { bg: colors.successTint, text: colors.success },
   past_due: { bg: colors.dangerTint, text: colors.danger },
   expired: { bg: colors.neutralSurface, text: colors.ink400 },

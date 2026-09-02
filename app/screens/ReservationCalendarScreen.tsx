@@ -12,12 +12,13 @@ import {
 } from 'react-native';
 import EmptyState from '../components/EmptyState';
 import MonthCalendarGrid from '../components/MonthCalendarGrid';
-import MonthDayPopup from '../components/MonthDayPopup';
+import ReservationPreviewRow from '../components/ReservationPreviewRow';
 import ReservationRow, { UNASSIGNED_LABEL } from '../components/ReservationRow';
 import StaffAvatar from '../components/StaffAvatar';
 import StaffColumnCalendar from '../components/StaffColumnCalendar';
 import TimelineReservationList from '../components/TimelineReservationList';
-import { formatDateKeyLabel, formatMonthLabel, todayDateKey } from '../lib/date';
+import WeekDayStrip from '../components/WeekDayStrip';
+import { formatDateKeyLabel, formatMonthLabel, monthKeyFromDateKey, todayDateKey } from '../lib/date';
 import { formatPriceWon } from '../lib/format';
 import { useMonthlyCalendarStore } from '../store/useMonthlyCalendarStore';
 import { useReservationCalendarStore } from '../store/useReservationCalendarStore';
@@ -137,13 +138,25 @@ export default function ReservationCalendarScreen({ shop, role, staffId }: Reser
 
   const handleViewModeChange = (mode: ViewMode) => {
     setViewMode(mode);
-    if (mode === 'month') ensureMonthLoaded(shop.id);
+    if (mode === 'month') {
+      ensureMonthLoaded(shop.id);
+      // 2026-08-26 — 새 시안(L-04)은 월 그리드 아래에 항상 선택된 날짜의 리스트가 인라인으로 보인다
+      // (팝업 없음, 아래 렌더링 참고). 처음 월별 뷰에 들어왔고 아직 아무 날짜도 선택 안 했다면,
+      // 보고 있는 달이 이번 달일 때만 "오늘"을 기본 선택해 리스트가 비어 보이지 않게 한다 — 다른
+      // 달을 보는 중이면 그 달의 "오늘"이 없으므로 자동 선택하지 않는다(사용자가 직접 탭해야 함).
+      if (popupDateKey === null && monthKeyFromDateKey(todayDateKey()) === monthKey) {
+        openPopup(shop.id, todayDateKey());
+      }
+    }
   };
 
-  const handleViewDayFromPopup = () => {
-    if (popupDateKey) setSelectedDate(popupDateKey);
+  // 월별 뷰의 인라인 리스트 헤더 "전화 예약 등록" — 그 날짜의 일별 뷰로 넘어가면서 새 예약 폼을
+  // 바로 연다(기존 팝업의 "일별 상세보기"에 폼 오픈까지 얹은 동작).
+  const handleQuickBookFromMonth = () => {
+    if (!popupDateKey) return;
+    setSelectedDate(popupDateKey);
     setViewMode('day');
-    closePopup();
+    if (!formVisible) toggleForm();
   };
 
   return (
@@ -171,17 +184,25 @@ export default function ReservationCalendarScreen({ shop, role, staffId }: Reser
       </View>
 
       {viewMode === 'day' ? (
-        <View style={styles.dateNav}>
-          <Pressable style={styles.dateNavButton} onPress={() => shiftSelectedDate(-1)} testID="prev-day-button">
-            <Text style={styles.dateNavArrowText}>‹ 이전날</Text>
-          </Pressable>
-          <Text style={styles.dateLabel} testID="selected-date-label">
-            {formatDateKeyLabel(selectedDate)}
-          </Text>
-          <Pressable style={styles.dateNavButton} onPress={() => shiftSelectedDate(1)} testID="next-day-button">
-            <Text style={styles.dateNavArrowText}>다음날 ›</Text>
-          </Pressable>
-        </View>
+        <>
+          <View style={styles.dateNav}>
+            <Pressable style={styles.dateNavButton} onPress={() => shiftSelectedDate(-1)} testID="prev-day-button">
+              <Text style={styles.dateNavArrowText}>‹ 이전날</Text>
+            </Pressable>
+            <Text style={styles.dateLabel} testID="selected-date-label">
+              {formatDateKeyLabel(selectedDate)}
+            </Text>
+            <Pressable style={styles.dateNavButton} onPress={() => shiftSelectedDate(1)} testID="next-day-button">
+              <Text style={styles.dateNavArrowText}>다음날 ›</Text>
+            </Pressable>
+          </View>
+          {/* 2026-08-26 신규(L-02) — 같은 주 안에서는 이전/다음날 버튼 대신 바로 탭으로 이동. */}
+          <WeekDayStrip
+            selectedDateKey={selectedDate}
+            onSelect={setSelectedDate}
+            testID="calendar-week-strip"
+          />
+        </>
       ) : (
         <View style={styles.dateNav}>
           <Pressable
@@ -216,9 +237,51 @@ export default function ReservationCalendarScreen({ shop, role, staffId }: Reser
             <MonthCalendarGrid
               monthKey={monthKey}
               aggregatesByDate={aggregatesByDate}
-              onDayPress={(dateKey) => openPopup(shop.id, dateKey)}
+              selectedDateKey={popupDateKey}
+              onDayPress={(dateKey) => (dateKey === popupDateKey ? closePopup() : openPopup(shop.id, dateKey))}
               testID="month-calendar-grid"
             />
+
+            {/* 2026-08-26(L-04) — 날짜 탭 → 모달 팝업 대신 그리드 아래 인라인으로 보여준다. 그리드
+                자체 높이는 안 바뀌므로(팝업을 도입했던 이유, MonthDayPopup.tsx 옛 주석 참고) 인라인으로
+                펼쳐도 그리드 레이아웃이 깨지지 않는다 — 그 전제가 깨지지 않는 걸 확인하고 되돌렸다. */}
+            {popupDateKey ? (
+              <View style={styles.monthSelectedSection} testID="month-selected-day-section">
+                <View style={styles.monthSelectedHeader}>
+                  <View style={styles.monthSelectedHeaderLeft}>
+                    <Text style={styles.monthSelectedTitle}>{formatDateKeyLabel(popupDateKey)}</Text>
+                    <Text style={styles.monthSelectedCount}>{popupReservations.length}건</Text>
+                  </View>
+                  <Pressable
+                    style={styles.monthQuickBookButton}
+                    onPress={handleQuickBookFromMonth}
+                    testID="month-quick-book"
+                  >
+                    <Text style={styles.monthQuickBookText}>전화 예약 등록</Text>
+                  </Pressable>
+                </View>
+
+                {popupStatus === 'loading' ? (
+                  <ActivityIndicator testID="month-selected-day-loading" />
+                ) : popupStatus === 'error' ? (
+                  <Text style={styles.errorText} testID="month-selected-day-error">
+                    {popupErrorMessage}
+                  </Text>
+                ) : popupReservations.length === 0 ? (
+                  <Text style={styles.monthSelectedEmpty} testID="month-selected-day-empty">
+                    이 날짜엔 예약이 없어요
+                  </Text>
+                ) : (
+                  popupReservations.map((reservation) => (
+                    <ReservationPreviewRow
+                      key={reservation.id}
+                      reservation={reservation}
+                      testID={`month-selected-reservation-${reservation.id}`}
+                    />
+                  ))
+                )}
+              </View>
+            ) : null}
           </ScrollView>
         )
       ) : listStatus === 'loading' ? (
@@ -449,16 +512,6 @@ export default function ReservationCalendarScreen({ shop, role, staffId }: Reser
           </Pressable>
         </ScrollView>
       ) : null}
-
-      <MonthDayPopup
-        visible={popupDateKey !== null}
-        dateKey={popupDateKey}
-        status={popupStatus}
-        errorMessage={popupErrorMessage}
-        reservations={popupReservations}
-        onClose={closePopup}
-        onViewDay={handleViewDayFromPopup}
-      />
     </KeyboardAvoidingView>
   );
 }
@@ -468,9 +521,12 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: colors.bg,
   },
+  // 2026-08-26 — 화면 좌우 여백을 24px(spacing.xxl-4)에서 16px(spacing.lg)로 좁혔다. 새 시안은
+  // 모든 화면이 16px 여백을 쓰는데(홈 화면도 이미 16으로 맞춤) 이 화면만 옛 24px가 그대로 남아
+  // 있었다 — 아래 다른 섹션(뷰모드 토글/날짜 네비/필터行/리스트/그리드/폼) 전부 동일하게 맞춘다.
   header: {
     paddingTop: 64,
-    paddingHorizontal: spacing.xxl - 4,
+    paddingHorizontal: spacing.lg,
     paddingBottom: spacing.md,
   },
   shopName: {
@@ -488,7 +544,7 @@ const styles = StyleSheet.create({
   viewModeToggle: {
     flexDirection: 'row',
     gap: spacing.xs,
-    paddingHorizontal: spacing.xxl - 4,
+    paddingHorizontal: spacing.lg,
     paddingBottom: spacing.md,
   },
   viewModePill: {
@@ -513,7 +569,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingHorizontal: spacing.xxl - 4,
+    paddingHorizontal: spacing.lg,
     paddingBottom: spacing.md,
   },
   dateNavButton: {
@@ -533,11 +589,11 @@ const styles = StyleSheet.create({
     color: colors.ink900,
   },
   listLoading: {
-    marginTop: spacing.xxl - 4,
+    marginTop: spacing.lg,
   },
   filterRow: {
     flexGrow: 0,
-    paddingHorizontal: spacing.xxl - 4,
+    paddingHorizontal: spacing.lg,
     paddingBottom: spacing.md,
   },
   filterChip: {
@@ -554,23 +610,28 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: spacing.xs,
   },
+  // 2026-08-26 — 필터칩 선택색을 ink900(중립 필터/세그먼트 톤)에서 accent로 바꿔 새 시안의
+  // "선택=브랜드색" 언어에 맞췄다(다인 타임라인 L-03의 언더라인 탭과 같은 원칙, 5-1절과 동일).
+  // 칩 자체 형태(필/보더)는 그대로 유지 — 그리드 뷰("전체" 선택)를 없애지 않고 유지하는 결정과
+  // 함께, 구조를 바꾸는 대신 색만 새 시안에 맞춘다.
   filterChipSelected: {
-    backgroundColor: colors.ink900,
-    borderColor: colors.ink900,
+    backgroundColor: colors.accentTint,
+    borderColor: colors.accent,
   },
   filterChipText: {
     fontSize: typography.caption.fontSize + 1,
     color: colors.ink600,
   },
   filterChipTextSelected: {
-    color: colors.surface,
+    color: colors.accent,
+    fontWeight: '600',
   },
   emptyState: {
     marginTop: spacing.xxl + 4,
     paddingHorizontal: spacing.xxl,
   },
   listContent: {
-    paddingHorizontal: spacing.xxl - 4,
+    paddingHorizontal: spacing.lg,
     paddingBottom: spacing.lg,
     gap: spacing.md,
   },
@@ -578,15 +639,54 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   gridWrapperContent: {
-    paddingHorizontal: spacing.xxl - 4,
+    paddingHorizontal: spacing.lg,
     paddingBottom: spacing.lg,
   },
   monthGridContent: {
-    paddingHorizontal: spacing.xxl - 4,
+    paddingHorizontal: spacing.lg,
     paddingBottom: spacing.lg,
+    gap: spacing.lg,
+  },
+  monthSelectedSection: {
+    gap: spacing.sm,
+  },
+  monthSelectedHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  monthSelectedHeaderLeft: {
+    flexDirection: 'row',
+    alignItems: 'baseline',
+    gap: spacing.xs,
+  },
+  monthSelectedTitle: {
+    fontSize: typography.title.fontSize,
+    fontWeight: typography.title.fontWeight,
+    color: colors.ink900,
+  },
+  monthSelectedCount: {
+    fontSize: typography.caption.fontSize,
+    color: colors.ink400,
+  },
+  monthQuickBookButton: {
+    backgroundColor: colors.accentTint,
+    borderRadius: radius.md,
+    paddingHorizontal: spacing.md,
+    minHeight: 44,
+    justifyContent: 'center',
+  },
+  monthQuickBookText: {
+    fontSize: typography.caption.fontSize + 1,
+    fontWeight: '600',
+    color: colors.accent,
+  },
+  monthSelectedEmpty: {
+    fontSize: typography.body.fontSize,
+    color: colors.ink600,
   },
   addButton: {
-    marginHorizontal: spacing.xxl - 4,
+    marginHorizontal: spacing.lg,
     marginBottom: spacing.md,
     backgroundColor: colors.ink900,
     borderRadius: radius.lg,
@@ -606,7 +706,7 @@ const styles = StyleSheet.create({
     borderTopColor: colors.border,
   },
   formContent: {
-    padding: spacing.xxl - 4,
+    padding: spacing.lg,
     gap: spacing.xs,
     backgroundColor: colors.bg,
   },
@@ -637,7 +737,8 @@ const styles = StyleSheet.create({
   },
   memoNotice: {
     fontSize: typography.micro.fontSize,
-    color: colors.accent,
+    // 2026-08-26 — accent가 더 이상 "주목" 의미를 겸하지 않아 warning으로 교체.
+    color: colors.warning,
     marginBottom: spacing.xs,
   },
   chipRow: {
@@ -673,7 +774,7 @@ const styles = StyleSheet.create({
     color: colors.danger,
     fontSize: typography.caption.fontSize + 1,
     marginTop: spacing.lg,
-    marginHorizontal: spacing.xxl - 4,
+    marginHorizontal: spacing.lg,
   },
   submitButton: {
     marginTop: spacing.xl,
